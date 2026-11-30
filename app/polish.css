@@ -1,0 +1,88 @@
+/* Site-wide polish. Safe to remove: delete the import in layout.jsx to restore the old look.
+
+   1. Touch feel: no 300 ms tap delay or double-tap zoom on controls, no grey tap flash, and a quick
+      press effect (uses the independent `scale` property, so it never fights existing transforms).
+   2. Numbers (scores, timers, stats) use tabular figures so they do not jitter while they change.
+   3. Native controls and scrollbars follow the app's dark / light theme.
+   4. On phones, the Start mock test card is the clear primary action. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  color-scheme: dark;
+  scroll-padding-bottom: 120px; /* keeps a focused input clear of the floating dock */
+}
+html:has(.shell.theme-light) { color-scheme: light; }
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(143, 128, 255, 0.35);
+  color: inherit;
+}
+
+button, a, [role="button"], input, select, textarea, summary, label {
+  touch-action: manipulation;
+}
+button, a, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+[class*="stat-value"], [class*="timer"], [class*="score"] {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  button:not(:disabled):active,
+  .feature-card:active,
+  .job-card:active,
+  .exam-board-tab:active {
+    scale: 0.975;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Start mock test: the primary action on the home screen */
+  html body .shell.shell .dashboard-content .dashboard-options-panel .feature-card.featured {
+    border: 1px solid rgba(143, 128, 255, 0.55) !important;
+    box-shadow: 0 12px 36px -14px rgba(143, 128, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+  html body .shell.shell .dashboard-content .feature-card.featured .selected-track {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 8px 12px !important;
+    border-radius: 12px !important;
+    background: rgba(143, 128, 255, 0.12) !important;
+  }
+  html body .shell.shell .dashboard-content .feature-card.featured .feature-meta {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  html body .shell.shell .dashboard-content .feature-card.featured .feature-meta > span {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 10px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    font-size: 0.8rem !important;
+  }
+  html body .shell.shell .dashboard-content .feature-card.featured .primary-button {
+    width: 100% !important;
+    min-height: 52px !important;
+    justify-content: center !important;
+    margin-top: 12px !important;
+    border-radius: 16px !important;
+    font-size: 1rem !important;
+    font-weight: 700 !important;
+  }
+  html body .shell.shell .dashboard-content .feature-card.featured .card-decoration {
+    opacity: 0.08 !important;
+  }
+}

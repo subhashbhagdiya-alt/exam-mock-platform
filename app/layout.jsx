@@ -6,6 +6,7 @@ import "./exam-compact.css";
 import "./dock-autohide.css";
 import "./mobile-performance.css";
 import "./home-polish.css";
+import "./polish.css";
 import DockAutoHide from "./dock-autohide.jsx";
 import HomeEnhance from "./home-enhance.jsx";
 
