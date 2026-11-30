@@ -1,0 +1,32 @@
+/* Mobile fixes and smoother scrolling (narrow screens only; desktop is unaffected).
+
+   1. The bottom dock is `position: fixed`, but glass-overrides.css puts `perspective: 1400px !important`
+      on `.shell`. A perspective makes the element the containing block of its fixed descendants, so the
+      dock is positioned against the whole page-tall `.shell` instead of the screen. Result: the dock only
+      shows at the very bottom of the page and covers the last content there. Removing the perspective on
+      phones makes the dock fixed to the screen again, and also removes a 3D rendering context that
+      makes scrolling heavier.
+   2. glass-overrides.css puts `perspective: 1800px !important` and `preserve-3d` on `.main` with no mobile
+      override; turned off for the same reason.
+   3. Backdrop blur is already switched off for .dashboard-content and .boards-content on phones, but not
+      for the other screens (test, result, history, settings, login, instructions...). Re-blurring everything
+      behind every card on every scrolled frame is costly on mid-range phones. The floating dock keeps its blur.
+
+   Colours, layout and animations are unchanged. To restore the old look on phones, remove the import of this
+   file from layout.jsx. */
+@media (max-width: 760px) {
+  html body .shell {
+    perspective: none !important;
+    transform-style: flat !important;
+  }
+
+  html body .shell .main {
+    perspective: none !important;
+    transform-style: flat !important;
+  }
+
+  html body .shell *:not(.mobile-bottom-navigation-wrap):not(.mobile-bottom-navigation):not(.mobile-bottom-more-panel) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}

@@ -4,12 +4,52 @@ import { createClient } from "@supabase/supabase-js";
 import { buildQuestionCatalog, filterQuestionRows } from "../../../lib/question-categories.mjs";
 import { shuffleOptionOrder } from "../../../lib/option-order.mjs";
 import { dedupeQuestionRows } from "../../../lib/question-pool.mjs";
+import { createRateLimiter, getClientIp } from "../../../lib/rate-limit.mjs";
+import { createTtlCache } from "../../../lib/ttl-cache.mjs";
 
 const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Question rows contain answer keys and explanations; all database reads stay on the server.
 const serverKeys = [...new Set([process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY]
   .filter(value => typeof value === "string" && value.trim())
   .map(value => value.trim()))];
+
+// Each call reads the verified questions of one exam and may create a database test session.
+// The limit is high enough for a whole classroom behind one NAT; it only stops scripted floods.
+const questionLimiter = createRateLimiter({ limit: 400, windowMs: 10 * 60 * 1000 });
+
+// Verified question rows change rarely, yet every call used to read all of them. Keeping them
+// for a few seconds lets a classroom that starts tests together share one database read per exam.
+// Only question selection uses these rows; grading always reads the answer key from the database.
+const questionRowsCache = createTtlCache({ ttlMs: 30_000, maxEntries: 20 });
+
+// PostgREST returns at most 1,000 rows per request, so a single .limit(1000) silently dropped the
+// newest questions of any exam that grew past 1,000. Read in pages instead. The hard cap keeps one
+// request bounded in memory; raise it deliberately if an exam ever needs more.
+const QUESTION_PAGE_SIZE = 1000;
+const QUESTION_MAX_ROWS = 5000;
+
+async function loadQuestionRows(client, examId) {
+  const cached = questionRowsCache.get(examId);
+  if (cached) return { data: cached, error: null };
+  const rows = [];
+  for (let from = 0; from < QUESTION_MAX_ROWS; from += QUESTION_PAGE_SIZE) {
+    const { data, error } = await client
+      .from("question_bank")
+      .select("id,exam_id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,source_type,source_year")
+      .eq("active", true)
+      .eq("verified", true)
+      .eq("exam_id", examId)
+      // Rows added in one batch share a created_at, so id is the tiebreaker that keeps pages stable.
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + QUESTION_PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data || []));
+    if (!data || data.length < QUESTION_PAGE_SIZE) break;
+  }
+  questionRowsCache.set(examId, rows);
+  return { data: rows, error: null };
+}
 
 function shuffle(items) {
   const copy = [...items];
@@ -64,6 +104,15 @@ function selectBalancedQuestions(rows, limit) {
 
 async function handleQuestionRequest(request, body = null) {
   if (!url || !serverKeys.length) return NextResponse.json({ error: "Question bank server credentials are not configured" }, { status: 503 });
+
+  const rate = questionLimiter(getClientIp(request.headers));
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const exam = String(body?.exam || searchParams.get("exam") || "mpesb");
   const requestedLimit = body?.limit ?? searchParams.get("limit");
@@ -85,19 +134,19 @@ async function handleQuestionRequest(request, body = null) {
     .eq("slug", exam)
     .eq("is_active", true)
     .maybeSingle();
-  if (examError) return NextResponse.json({ error: examError.message }, { status: 500 });
+  if (examError) {
+    // Keep database details in server logs; do not echo them to the browser.
+    console.error("question API: exam lookup failed", examError.message);
+    return NextResponse.json({ error: "Could not load the exam. Please try again." }, { status: 500 });
+  }
   if (!examRow) return NextResponse.json({ error: "Exam not found" }, { status: 404 });
 
   const limit = Math.min(Math.max(Number(requestedLimit || examRow.total_questions || 10), 1), 100);
-  const { data, error } = await client
-    .from("question_bank")
-    .select("id,exam_id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,source_type,source_year")
-    .eq("active", true)
-    .eq("verified", true)
-     .eq("exam_id", examRow.id)
-    .order("created_at", { ascending: true })
-    .limit(1000);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  const { data, error } = await loadQuestionRows(client, examRow.id);
+  if (error) {
+    console.error("question API: question lookup failed", error.message);
+    return NextResponse.json({ error: "Could not load questions. Please try again." }, { status: 500 });
+  }
 
   const allRows = data || [];
   // Keep one canonical verified row for repeated question text within this exam.

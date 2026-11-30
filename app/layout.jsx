@@ -1,6 +1,14 @@
 import "./globals.css";
 import "./glass-overrides.css";
 import "./icon-finish.css";
+import "./design-system-v1.css";
+import "./exam-compact.css";
+import "./dock-autohide.css";
+import "./mobile-performance.css";
+import "./home-polish.css";
+import "./polish.css";
+import DockAutoHide from "./dock-autohide.jsx";
+import HomeEnhance from "./home-enhance.jsx";
 
 export const metadata = {
   title: "ExamPrep — Mock Test Platform",
@@ -13,5 +21,19 @@ export const viewport = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return (
+    <html lang="en">
+      <head>
+        {/* globals.css pulls Google Fonts through a CSS @import, which is discovered late.
+            Opening both connections early removes two round-trips on slow mobile networks. */}
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
+      <body>
+        {children}
+        <DockAutoHide />
+        <HomeEnhance />
+      </body>
+    </html>
+  );
 }
