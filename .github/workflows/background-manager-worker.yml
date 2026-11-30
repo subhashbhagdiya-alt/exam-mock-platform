@@ -15,7 +15,8 @@ concurrency:
 jobs:
   process-one-task:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    # Up to three worker calls of at most 70 s each, plus short pauses.
+    timeout-minutes: 8
     steps:
       - name: Check worker secret
         env:
@@ -25,19 +26,31 @@ jobs:
             echo "::error::Repository secret CRON_SECRET is missing. Add the same value as the Vercel ExamPrep CRON_SECRET; do not paste it into code or logs."
             exit 1
           fi
-      - name: Process one queued task
+      - name: Process queued tasks (up to 3 steps per run)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -eu
-          code="$(curl --silent --show-error --max-time 70 \
-            --output worker-response.json --write-out '%{http_code}' \
-            --header "Authorization: Bearer ${CRON_SECRET}" \
-            --header 'Accept: application/json' \
-            'https://exam-prep-direct-box.vercel.app/api/automation/worker')"
-          cat worker-response.json
-          echo
-          case "$code" in
-            200|202) echo "Worker accepted the invocation (HTTP $code)." ;;
-            *) echo "::error::Worker returned HTTP $code."; exit 1 ;;
-          esac
+          # Each call to the worker processes exactly one task step. GitHub runs scheduled workflows
+          # less often than every 15 minutes, so take up to three steps per run, and stop early when the
+          # queue is empty or the provider asks us to wait (quota / transient error, HTTP 202).
+          for step in 1 2 3; do
+            code="$(curl --silent --show-error --max-time 70 \
+              --output worker-response.json --write-out '%{http_code}' \
+              --header "Authorization: Bearer ${CRON_SECRET}" \
+              --header 'Accept: application/json' \
+              'https://exam-prep-direct-box.vercel.app/api/automation/worker')"
+            echo "Step ${step}: HTTP ${code}"
+            cat worker-response.json
+            echo
+            case "$code" in
+              200) ;;
+              202) echo "Worker deferred the task (quota or transient provider error); stopping for now."; exit 0 ;;
+              *) echo "::error::Worker returned HTTP $code."; exit 1 ;;
+            esac
+            if grep -q '"processed":false' worker-response.json; then
+              echo "No queued task left."
+              break
+            fi
+            sleep 5
+          done
