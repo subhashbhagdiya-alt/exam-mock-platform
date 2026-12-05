@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { callAiJson, getAiConfig, GEMINI_DEFAULT_MODEL, missingAiKeyMessage } from "../lib/ai-provider.mjs";
+import { classifyWorkerFailure } from "../lib/background-task-retry.mjs";
 
 // --- provider selection: free Gemini first ---
 assert.equal(getAiConfig({}), null, "no keys -> no provider");
@@ -69,13 +70,19 @@ const signalFetch = async (url, init) => { seenSignals += init.signal ? 1 : 0; r
 await callAiJson(gemini, "p", 100, { fetchImpl: signalFetch, deadlineAt: Date.now() + 30_000 });
 assert.equal(seenSignals, 1, "every attempt carries a timeout signal");
 
-// --- cut-off or invalid output is rejected, nothing is staged ---
+// --- cut-off or invalid output is rejected, nothing is staged, and the worker may retry it later ---
+const retryable = (e) => e.status === 502 && e.code === "GEMINI_TRANSIENT_FAILURE";
 f = fakeFetch(okResponse(geminiBody("{\"questions\":[", "MAX_TOKENS")));
-await assert.rejects(callAiJson(gemini, "p", 100, opts(f)), /cut off/);
+await assert.rejects(callAiJson(gemini, "p", 100, opts(f)), (e) => /cut off/.test(e.message) && retryable(e));
+assert.equal(f.calls.length, 2, "a malformed answer is retried once inside the same run");
 f = fakeFetch(okResponse(geminiBody("not json")));
-await assert.rejects(callAiJson(gemini, "p", 100, opts(f)), /not valid JSON/);
+await assert.rejects(callAiJson(gemini, "p", 100, opts(f)), (e) => /not valid JSON/.test(e.message) && retryable(e));
 f = fakeFetch(okResponse({ promptFeedback: { blockReason: "SAFETY" } }));
-await assert.rejects(callAiJson(gemini, "p", 100, opts(f)), /blocked the prompt/);
+await assert.rejects(callAiJson(gemini, "p", 100, opts(f)), (e) => /blocked the prompt/.test(e.message) && retryable(e));
+// a malformed first answer followed by a good one succeeds without failing the task
+f = fakeFetch(okResponse(geminiBody("not json")), okResponse(geminiBody("{\"ok\":true}")));
+assert.deepEqual(await callAiJson(gemini, "p", 100, opts(f)), { ok: true });
+assert.equal(f.calls.length, 2);
 
 // --- the existing OpenAI path still works when it is selected ---
 const openai = { provider: "openai", apiKey: "o", model: "om" };
@@ -85,6 +92,14 @@ assert.equal(f.calls[0].init.headers.authorization, "Bearer o");
 f = fakeFetch(errResponse(429, "You have no credits remaining."));
 await assert.rejects(callAiJson(openai, "p", 100, opts(f)), (e) => e.code === "FREE_QUOTA_EXHAUSTED" && /no credits/.test(e.message));
 f = fakeFetch(okResponse({ status: "incomplete" }));
-await assert.rejects(callAiJson(openai, "p", 100, opts(f)), /incomplete/);
+await assert.rejects(callAiJson(openai, "p", 100, opts(f)), (e) => /incomplete/.test(e.message) && e.status === 502 && e.code === "OPENAI_TRANSIENT_FAILURE");
 
 console.log("AI provider call tests passed.");
+
+// --- the worker's retry classifier defers these failures instead of failing the task ---
+const malformed = await callAiJson(gemini, "p", 100, opts(fakeFetch(okResponse(geminiBody("not json"))))).catch((e) => e);
+const decision = classifyWorkerFailure(malformed, {});
+assert.equal(decision.deferred, true, "malformed model output is deferred, not terminal");
+assert.equal(decision.reason, "transient_provider_error");
+assert.equal(decision.payload.provider_retry_count, 1);
+console.log("AI provider retry classification tests passed.");
