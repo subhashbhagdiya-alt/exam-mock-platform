@@ -1,0 +1,48 @@
+/* "Your progress" card on the home screen (built by practice-progress.jsx). */
+.ep-progress-card {
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(143, 128, 255, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+}
+.ep-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.ep-progress-head h3 { margin: 0; font-size: 1.05rem; }
+.ep-progress-head span { font-size: 0.78rem; opacity: 0.7; }
+.ep-progress-row + .ep-progress-row { margin-top: 12px; }
+.ep-progress-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+.ep-progress-meta strong { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.ep-progress-meta span { font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0.85; }
+.ep-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ep-progress-fill {
+  height: 100%;
+  min-width: 4px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8f80ff, #36d9ff);
+}
+.ep-progress-more { margin: 10px 0 0; font-size: 0.8rem; opacity: 0.7; }
+.shell.theme-light .ep-progress-card { background: #fff; border-color: rgba(98, 80, 210, 0.3); }
+.shell.theme-light .ep-progress-track { background: rgba(20, 20, 60, 0.1); }
+
+@media (max-width: 760px) {
+  /* The home screen is a flex column on phones (see home-polish.css): sit after the stats row. */
+  html body .shell.shell .dashboard-content > .ep-progress-card { order: 6; }
+}

@@ -7,8 +7,10 @@ import "./dock-autohide.css";
 import "./mobile-performance.css";
 import "./home-polish.css";
 import "./polish.css";
+import "./progress-card.css";
 import DockAutoHide from "./dock-autohide.jsx";
 import HomeEnhance from "./home-enhance.jsx";
+import PracticeProgress from "./practice-progress.jsx";
 
 export const metadata = {
   title: "ExamPrep — Mock Test Platform",
@@ -33,6 +35,7 @@ export default function RootLayout({ children }) {
         {children}
         <DockAutoHide />
         <HomeEnhance />
+        <PracticeProgress />
       </body>
     </html>
   );
