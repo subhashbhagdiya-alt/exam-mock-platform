@@ -24,8 +24,7 @@ export async function POST(request) {
     if (Buffer.byteLength(raw, "utf8") > 4_250_000) return fail("PDF request bahut badi hai. 3 MB ya chhoti PDF use karein.", 413);
     let body;
     try { body = JSON.parse(raw); } catch { return fail("Invalid PDF import request.", 400); }
-    let pdf;
-    try { pdf = validateSyllabusPdfBase64(body?.fileBase64); } catch (e) { return fail(e.message, 400); }
+    try { validateSyllabusPdfBase64(body?.fileBase64); } catch (e) { return fail(e.message, 400); }
 
     const now = Date.now();
     const state = windows.get(data.user.id) || { lastAt: 0, count: 0, startedAt: now };
