@@ -33,6 +33,10 @@ export default function ExamAgentPage() {
   const [aiError, setAiError] = useState("");
   const [aiResult, setAiResult] = useState(null);
   const [practiceAnswers, setPracticeAnswers] = useState({});
+  const [syllabusPreview, setSyllabusPreview] = useState([]);
+  const [syllabusSelected, setSyllabusSelected] = useState([]);
+  const [syllabusLoading, setSyllabusLoading] = useState(false);
+  const [syllabusError, setSyllabusError] = useState("");
 
   useEffect(() => {
     try {
@@ -131,6 +135,59 @@ export default function ExamAgentPage() {
     }
   }
 
+  async function importSyllabusPdf(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    setSyllabusError("");
+    setSyllabusPreview([]);
+    setSyllabusSelected([]);
+    if (!file) return;
+    if (file.type && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setSyllabusError("Sirf PDF syllabus file select karein.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setSyllabusError("PDF 3 MB ya usse chhoti honi chahiye.");
+      return;
+    }
+    setSyllabusLoading(true);
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+        reader.onerror = () => reject(new Error("PDF read nahi ho saki."));
+        reader.readAsDataURL(file);
+      });
+      if (!base64) throw new Error("PDF file empty hai.");
+      if (!supabaseBrowser) throw new Error("Login service configured nahi hai.");
+      const { data, error } = await supabaseBrowser.auth.getSession();
+      if (error || !data?.session?.access_token) throw new Error("PDF import ke liye pehle login karein.");
+      const response = await fetch("/api/agent/syllabus-import", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + data.session.access_token },
+        body: JSON.stringify({ fileBase64: base64 })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Syllabus extraction failed.");
+      setSyllabusPreview(payload.topics || []);
+      setSyllabusSelected((payload.topics || []).map((_, index) => index));
+    } catch (error) {
+      setSyllabusError(error.message || "PDF syllabus import failed.");
+    } finally {
+      setSyllabusLoading(false);
+    }
+  }
+
+  function applySyllabusTopics() {
+    const additions = syllabusPreview.filter((_, index) => syllabusSelected.includes(index));
+    if (!additions.length) return;
+    const existing = topicText.trim();
+    const lines = additions.map((item) => [item.subject, item.name, 0, 0, "false", 50].join(" | "));
+    setTopicText([existing, ...lines].filter(Boolean).join("\\n"));
+    setSyllabusPreview([]);
+    setSyllabusSelected([]);
+  }
+
   function removeExam(id) {
     const next = events.filter((item) => item.id !== id);
     persist(next);
@@ -173,6 +230,21 @@ export default function ExamAgentPage() {
               <label>Exam date<input type="date" value={examDate} min={todayDate} onChange={(event) => setExamDate(event.target.value)} required/></label>
               <label>Daily study time <select value={hours} onChange={(event) => setHours(event.target.value)}><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option><option value="6">6 hours</option><option value="8">8 hours</option></select></label>
               <label>Syllabus topics <textarea value={topicText} onChange={(event) => setTopicText(event.target.value)} placeholder={"One topic per line. Format: Subject | Topic | PYQ count | Verified questions | Weak? | Mastery 0-100\nGeneral Knowledge | Indian Constitution | 8 | 22 | false | 60\nMaths | Percentage | 5 | 14 | true | 25"} rows={7} required/></label>
+              <label className="agent-syllabus-upload">Optional: Import syllabus PDF (max 3 MB)
+                <input type="file" accept="application/pdf,.pdf" onChange={importSyllabusPdf} disabled={syllabusLoading}/>
+                <small>PDF se topics extract honge. Preview ke baad hi selected topics syllabus mein add honge.</small>
+              </label>
+              {syllabusLoading && <p className="agent-help">PDF syllabus read ho raha hai…</p>}
+              {syllabusError && <p className="agent-ai-error" role="alert">{syllabusError}</p>}
+              {syllabusPreview.length > 0 && <div className="agent-syllabus-preview">
+                <b>Extracted topics — {syllabusPreview.length}</b>
+                <p className="agent-help">PYQ aur verified-question counts zero rahenge; ye PDF se unverified topic suggestions hain.</p>
+                {syllabusPreview.map((item, index) => <label key={item.subject + "|" + item.name + index}>
+                  <input type="checkbox" checked={syllabusSelected.includes(index)} onChange={(event) => setSyllabusSelected((current) => event.target.checked ? [...current, index] : current.filter((value) => value !== index))}/>
+                  <span>{item.subject} · {item.name}</span>
+                </label>)}
+                <button className="agent-primary" type="button" onClick={applySyllabusTopics} disabled={!syllabusSelected.length}>Add selected topics to planner</button>
+              </div>}
               <p className="agent-help">Existing exam select karne par verified question bank ke topic signals prefill honge. Aap syllabus ke remaining topics manually add/edit kar sakte hain.</p>
               <button className="agent-primary" type="submit" disabled={!examName.trim() || !examDate || !topicText.trim()}><CalendarDays size={17}/> Save exam & build plan</button>
             </form>
