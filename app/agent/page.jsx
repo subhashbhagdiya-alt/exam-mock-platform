@@ -87,8 +87,8 @@ export default function ExamAgentPage() {
     event.preventDefault();
     if (!examName.trim() || !examDate) return;
     const topics = topicText.split("\n").map((line) => {
-      const [subject, name, frequency, verifiedQuestions, weak] = line.split("|").map((part) => part.trim());
-      return { subject: subject || "General", name, frequency: Number(frequency) || 0, verifiedQuestions: Number(verifiedQuestions) || 0, weak: weak === "true" || weak === "1" };
+      const [subject, name, frequency, verifiedQuestions, weak, mastery] = line.split("|").map((part) => part.trim());
+      return { subject: subject || "General", name, frequency: Number(frequency) || 0, verifiedQuestions: Number(verifiedQuestions) || 0, weak: weak === "true" || weak === "1", mastery: mastery === undefined || mastery === "" ? (weak === "true" || weak === "1" ? 25 : 50) : Math.min(100, Math.max(0, Number(mastery) || 0)) };
     }).filter((item) => item.name);
     if (!topics.length) return;
     const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
@@ -141,7 +141,7 @@ export default function ExamAgentPage() {
               </label>
               <label>Exam date<input type="date" value={examDate} min={todayDate} onChange={(event) => setExamDate(event.target.value)} required/></label>
               <label>Daily study time <select value={hours} onChange={(event) => setHours(event.target.value)}><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option><option value="6">6 hours</option><option value="8">8 hours</option></select></label>
-              <label>Syllabus topics <textarea value={topicText} onChange={(event) => setTopicText(event.target.value)} placeholder={"One topic per line. Format: Subject | Topic | PYQ count | Verified questions | Weak?\nGeneral Knowledge | Indian Constitution | 8 | 22\nMaths | Percentage | 5 | 14"} rows={7} required/></label>
+              <label>Syllabus topics <textarea value={topicText} onChange={(event) => setTopicText(event.target.value)} placeholder={"One topic per line. Format: Subject | Topic | PYQ count | Verified questions | Weak? | Mastery 0-100\nGeneral Knowledge | Indian Constitution | 8 | 22 | false | 60\nMaths | Percentage | 5 | 14 | true | 25"} rows={7} required/></label>
               <p className="agent-help">Existing exam select karne par verified question bank ke topic signals prefill honge. Aap syllabus ke remaining topics manually add/edit kar sakte hain.</p>
               <button className="agent-primary" type="submit" disabled={!examName.trim() || !examDate || !topicText.trim()}><CalendarDays size={17}/> Save exam & build plan</button>
             </form>
@@ -192,7 +192,7 @@ export default function ExamAgentPage() {
             <div className="agent-disclaimer"><Target size={16}/> {plan.metrics.weakTopicCount} weak / low-mastery topics · {plan.metrics.topicsWithoutVerifiedPractice} topics have no verified practice questions yet. These are coverage gaps, not proof that a topic is unimportant.</div>
             <div className="agent-topic-table">
               <div className="agent-table-head"><span>Priority topic</span><span>PYQ signal</span><span>Verified bank</span><span>Action</span></div>
-              {(plan.rankedTopics || []).slice(0, 12).map((topic, index) => <div className="agent-topic-row" key={topic.subject + topic.name}><span><b>{index + 1}. {topic.name}</b><small>{topic.subject}</small></span><span>{topic.frequency || "No PYQ data"}</span><span>{topic.verifiedQuestions}</span><span>{topic.priorityScore}/100 · {topic.priorityReason}</span></div>)}
+              {(plan.rankedTopics || []).slice(0, 12).map((topic, index) => <div className="agent-topic-row" key={topic.subject + topic.name}><span><b>{index + 1}. {topic.name}</b><small>{topic.subject} · mastery {topic.mastery}%</small></span><span>{topic.frequency || "No PYQ data"}</span><span>{topic.verifiedQuestions}</span><span>{topic.priorityScore}/100 · {topic.priorityReason} · evidence: {topic.evidenceConfidence}</span></div>)}
             </div>
             <div className="agent-schedule-heading"><div><h3>Daily study schedule</h3><p>Study → practice → revise</p></div><button className="agent-refresh" onClick={() => setSelectedId(selected.id)}><RefreshCw size={15}/> Refresh</button></div>
             <div className="agent-schedule">
