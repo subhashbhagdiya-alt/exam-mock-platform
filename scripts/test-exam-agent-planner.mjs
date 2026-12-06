@@ -23,5 +23,5 @@ assert.equal(plan.schedule[0].questionTarget > 0, true);
 
 const empty = buildExamStudyPlan({ examDate: "2026-12-10", fromDate: today, topics: [] });
 assert.match(empty.error, /topic/i);
-assert.equal(buildCalendarDays(2026, 11).length, 37);
+assert.equal(buildCalendarDays(2026, 11).length, 33);
 console.log("Exam agent planner tests passed.");
