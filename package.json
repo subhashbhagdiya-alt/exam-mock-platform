@@ -27,7 +27,8 @@
     "test:general-practice-track-migration": "node scripts/test-general-practice-track-migration.mjs",
     "test:exam-question-readiness": "node scripts/test-exam-question-readiness.mjs",
     "test:exam-agent-planner": "node scripts/test-exam-agent-planner.mjs",
-    "test:exam-agent-analysis": "node scripts/test-exam-agent-analysis.mjs"
+    "test:exam-agent-analysis": "node scripts/test-exam-agent-analysis.mjs",
+    "test:exam-agent-syllabus-import": "node scripts/test-exam-agent-syllabus-import.mjs"
   },
   "dependencies": {
     "next": "16.3.8",
