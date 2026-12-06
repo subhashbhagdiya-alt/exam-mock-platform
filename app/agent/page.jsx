@@ -183,16 +183,23 @@ export default function ExamAgentPage() {
               <div className="agent-days"><strong>{selected.hours}h</strong><span>daily target</span></div>
             </div>
             <div className="agent-disclaimer"><CheckCircle2 size={16}/> Priority is based on recorded PYQ counts, verified question-bank coverage and your manually marked weak areas. It is not a guarantee of what will appear in the exam.</div>
+            <div className="agent-countdown agent-metrics">
+              <div className="agent-days"><strong>{plan.metrics.totalStudyHours}h</strong><span>planned study time</span></div>
+              <div className="agent-days"><strong>{plan.metrics.plannedQuestionAttempts}</strong><span>planned question attempts</span></div>
+              <div className="agent-days"><strong>{plan.metrics.verifiedPracticeCoveragePercent}%</strong><span>topics with verified practice</span></div>
+              <div className="agent-days"><strong>{plan.metrics.weeklyMockCount}</strong><span>weekly mock tests</span></div>
+            </div>
+            <div className="agent-disclaimer"><Target size={16}/> {plan.metrics.weakTopicCount} weak / low-mastery topics · {plan.metrics.topicsWithoutVerifiedPractice} topics have no verified practice questions yet. These are coverage gaps, not proof that a topic is unimportant.</div>
             <div className="agent-topic-table">
               <div className="agent-table-head"><span>Priority topic</span><span>PYQ signal</span><span>Verified bank</span><span>Action</span></div>
-              {(plan.rankedTopics || []).slice(0, 12).map((topic, index) => <div className="agent-topic-row" key={topic.subject + topic.name}><span><b>{index + 1}. {topic.name}</b><small>{topic.subject}</small></span><span>{topic.frequency || "No PYQ data"}</span><span>{topic.verifiedQuestions}</span><span>{topic.weak ? "Revise first" : topic.frequency ? "High priority" : "Cover syllabus"}</span></div>)}
+              {(plan.rankedTopics || []).slice(0, 12).map((topic, index) => <div className="agent-topic-row" key={topic.subject + topic.name}><span><b>{index + 1}. {topic.name}</b><small>{topic.subject}</small></span><span>{topic.frequency || "No PYQ data"}</span><span>{topic.verifiedQuestions}</span><span>{topic.priorityScore}/100 · {topic.priorityReason}</span></div>)}
             </div>
             <div className="agent-schedule-heading"><div><h3>Daily study schedule</h3><p>Study → practice → revise</p></div><button className="agent-refresh" onClick={() => setSelectedId(selected.id)}><RefreshCw size={15}/> Refresh</button></div>
             <div className="agent-schedule">
-              {plan.schedule.slice(0, 14).map((day) => <article className="agent-schedule-day" key={day.date}><div className="agent-date"><b>{Number(day.date.slice(8,10))}</b><small>{new Date(day.date + "T12:00:00").toLocaleDateString("en-IN",{month:"short",weekday:"short"})}</small></div><div className="agent-task"><span className={"agent-task-type " + day.type}>{day.type}</span><b>{day.topic}</b><small>{day.subject} · {day.reason}</small></div><div className="agent-task-meta"><span><Clock3 size={14}/> {day.hours}h</span><span><BookOpen size={14}/> {day.questionTarget} Qs</span></div></article>)}
+              {plan.schedule.slice(0, 14).map((day) => <article className="agent-schedule-day" key={day.date}><div className="agent-date"><b>{Number(day.date.slice(8,10))}</b><small>{new Date(day.date + "T12:00:00").toLocaleDateString("en-IN",{month:"short",weekday:"short"})}</small></div><div className="agent-task"><span className={"agent-task-type " + day.type}>{day.type}</span><b>{day.topic}</b><small>{day.subject} · {day.reason}{day.revisionTopics.length ? " · Revise: " + day.revisionTopics.join(", ") : ""}</small><small>{day.blocks.map((block) => block.label + " " + block.hours + "h").join(" · ")}</small><small>{day.checkpoint}</small></div><div className="agent-task-meta"><span><Clock3 size={14}/> {day.hours}h</span><span><BookOpen size={14}/> {day.questionTarget} Qs</span></div></article>)}
             </div>
             {plan.schedule.length > 14 && <p className="agent-more-days">Showing first 14 days of {plan.schedule.length}. Calendar retains your full exam timeline.</p>}
-            <div className="agent-footnote">Question practice is drawn from ExamPrep&apos;s existing verified question bank. <Link href="/#exams">Open Exams</Link> and choose the matching exam to start a timed test. AI-generated or predicted questions are never labelled as official PYQs.</div>
+            <div className="agent-footnote">Revision system uses spaced-recall checkpoints (1, 3, 7 and 14 days) for topics actually scheduled. Weekly mock tests include a score, accuracy, time and error-log checkpoint. Question practice is drawn from ExamPrep&apos;s existing verified question bank. <Link href="/#exams">Open Exams</Link> and choose the matching exam to start a timed test. AI-generated or predicted questions are never labelled as official PYQs.</div>
           </>}
         </section>
         <footer className="agent-footer">{saved ? "Exam saved on this device." : "Your exam calendar is currently saved on this device only."} Cloud sync and automated AI paper-pattern analysis are the next integration stage.</footer>
