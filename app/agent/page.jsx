@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
 import { buildCalendarDays, buildExamStudyPlan } from "../../lib/exam-agent-planner.mjs";
 import "./agent.css";
@@ -115,7 +116,7 @@ export default function ExamAgentPage() {
   return (
     <main className="agent-shell">
       <header className="agent-topbar">
-        <a className="agent-back" href="/"><ArrowLeft size={17}/> ExamPrep</a>
+        <Link className="agent-back" href="/"><ArrowLeft size={17}/> ExamPrep</Link>
         <span className="agent-status"><i/> AI EXAM AGENT</span>
       </header>
       <div className="agent-content">
@@ -191,7 +192,7 @@ export default function ExamAgentPage() {
               {plan.schedule.slice(0, 14).map((day) => <article className="agent-schedule-day" key={day.date}><div className="agent-date"><b>{Number(day.date.slice(8,10))}</b><small>{new Date(day.date + "T12:00:00").toLocaleDateString("en-IN",{month:"short",weekday:"short"})}</small></div><div className="agent-task"><span className={"agent-task-type " + day.type}>{day.type}</span><b>{day.topic}</b><small>{day.subject} · {day.reason}</small></div><div className="agent-task-meta"><span><Clock3 size={14}/> {day.hours}h</span><span><BookOpen size={14}/> {day.questionTarget} Qs</span></div></article>)}
             </div>
             {plan.schedule.length > 14 && <p className="agent-more-days">Showing first 14 days of {plan.schedule.length}. Calendar retains your full exam timeline.</p>}
-            <div className="agent-footnote">Question practice uses ExamPrep's existing verified question bank. Open the Exams section to launch a timed test for the selected exam. AI-generated or predicted questions are never labelled as official PYQs.</div>
+            <div className="agent-footnote">Question practice uses ExamPrep&apos;s existing verified question bank. Open the Exams section to launch a timed test for the selected exam. AI-generated or predicted questions are never labelled as official PYQs.</div>
           </>}
         </section>
         <footer className="agent-footer">{saved ? "Exam saved on this device." : "Your exam calendar is currently saved on this device only."} Cloud sync and automated AI paper-pattern analysis are the next integration stage.</footer>
