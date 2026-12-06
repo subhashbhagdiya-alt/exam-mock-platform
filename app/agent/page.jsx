@@ -162,7 +162,7 @@ export default function ExamAgentPage() {
               {events.length === 0 ? <p className="agent-empty">No exams added yet. Add your first exam to build a calendar.</p> : events.map((item) => {
                 const days = buildExamStudyPlan({ examDate: item.date, topics: item.topics, hoursPerDay: item.hours }).daysRemaining;
                 return <div className={"agent-exam-row" + (selectedId === item.id ? " active" : "")} key={item.id}>
-                  <button className="agent-exam-select" onClick={() => { setSelectedId(item.id); setMonth(Number(item.date.slice(5,7))-1); setYear(Number(item.date.slice(0,4)); }}>
+                  <button className="agent-exam-select" onClick={() => { setSelectedId(item.id); setMonth(Number(item.date.slice(5,7))-1); setYear(Number(item.date.slice(0,4))); }}>
                     <span><b>{item.name}</b><small>{item.date} · {item.topics.length} syllabus topics</small></span><strong>{days === 0 ? "Today" : days > 0 ? days + " days" : "Passed"}</strong>
                   </button>
                   <button className="agent-delete" onClick={() => removeExam(item.id)} aria-label={"Delete " + item.name}><Trash2 size={15}/></button>
