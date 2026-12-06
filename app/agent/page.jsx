@@ -87,8 +87,8 @@ export default function ExamAgentPage() {
     event.preventDefault();
     if (!examName.trim() || !examDate) return;
     const topics = topicText.split("\n").map((line) => {
-      const [subject, name, frequency, verifiedQuestions] = line.split("|").map((part) => part.trim());
-      return { subject: subject || "General", name, frequency: Number(frequency) || 0, verifiedQuestions: Number(verifiedQuestions) || 0, weak: false };
+      const [subject, name, frequency, verifiedQuestions, weak] = line.split("|").map((part) => part.trim());
+      return { subject: subject || "General", name, frequency: Number(frequency) || 0, verifiedQuestions: Number(verifiedQuestions) || 0, weak: weak === "true" || weak === "1" };
     }).filter((item) => item.name);
     if (!topics.length) return;
     const id = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
@@ -141,7 +141,7 @@ export default function ExamAgentPage() {
               </label>
               <label>Exam date<input type="date" value={examDate} min={todayDate} onChange={(event) => setExamDate(event.target.value)} required/></label>
               <label>Daily study time <select value={hours} onChange={(event) => setHours(event.target.value)}><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="5">5 hours</option><option value="6">6 hours</option><option value="8">8 hours</option></select></label>
-              <label>Syllabus topics <textarea value={topicText} onChange={(event) => setTopicText(event.target.value)} placeholder={"One topic per line. Format: Subject | Topic | PYQ count | Verified questions\nGeneral Knowledge | Indian Constitution | 8 | 22\nMaths | Percentage | 5 | 14"} rows={7} required/></label>
+              <label>Syllabus topics <textarea value={topicText} onChange={(event) => setTopicText(event.target.value)} placeholder={"One topic per line. Format: Subject | Topic | PYQ count | Verified questions | Weak?\nGeneral Knowledge | Indian Constitution | 8 | 22\nMaths | Percentage | 5 | 14"} rows={7} required/></label>
               <p className="agent-help">Existing exam select karne par verified question bank ke topic signals prefill honge. Aap syllabus ke remaining topics manually add/edit kar sakte hain.</p>
               <button className="agent-primary" type="submit" disabled={!examName.trim() || !examDate || !topicText.trim()}><CalendarDays size={17}/> Save exam & build plan</button>
             </form>
@@ -192,7 +192,7 @@ export default function ExamAgentPage() {
               {plan.schedule.slice(0, 14).map((day) => <article className="agent-schedule-day" key={day.date}><div className="agent-date"><b>{Number(day.date.slice(8,10))}</b><small>{new Date(day.date + "T12:00:00").toLocaleDateString("en-IN",{month:"short",weekday:"short"})}</small></div><div className="agent-task"><span className={"agent-task-type " + day.type}>{day.type}</span><b>{day.topic}</b><small>{day.subject} · {day.reason}</small></div><div className="agent-task-meta"><span><Clock3 size={14}/> {day.hours}h</span><span><BookOpen size={14}/> {day.questionTarget} Qs</span></div></article>)}
             </div>
             {plan.schedule.length > 14 && <p className="agent-more-days">Showing first 14 days of {plan.schedule.length}. Calendar retains your full exam timeline.</p>}
-            <div className="agent-footnote">Question practice uses ExamPrep&apos;s existing verified question bank. Open the Exams section to launch a timed test for the selected exam. AI-generated or predicted questions are never labelled as official PYQs.</div>
+            <div className="agent-footnote">Question practice is drawn from ExamPrep&apos;s existing verified question bank. <Link href="/#exams">Open Exams</Link> and choose the matching exam to start a timed test. AI-generated or predicted questions are never labelled as official PYQs.</div>
           </>}
         </section>
         <footer className="agent-footer">{saved ? "Exam saved on this device." : "Your exam calendar is currently saved on this device only."} Cloud sync and automated AI paper-pattern analysis are the next integration stage.</footer>
