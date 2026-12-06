@@ -40,6 +40,14 @@ const examToday = buildExamStudyPlan({
 assert.equal(examToday.schedule.length, 1);
 assert.equal(examToday.schedule[0].type, "final-revision");
 
+const shortSession = buildExamStudyPlan({
+  examDate: "2026-12-07",
+  fromDate: today,
+  hoursPerDay: 0.5,
+  topics: [{ name: "Reasoning", mastery: 40 }],
+});
+assert.equal(shortSession.schedule[0].blocks.reduce((sum, block) => sum + block.hours, 0), 0.5);
+
 const empty = buildExamStudyPlan({ examDate: "2026-12-10", fromDate: today, topics: [] });
 assert.match(empty.error, /topic/i);
 assert.equal(buildCalendarDays(2026, 11).length, 33);
