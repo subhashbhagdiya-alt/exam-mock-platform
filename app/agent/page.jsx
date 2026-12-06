@@ -121,9 +121,9 @@ export default function ExamAgentPage() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "AI analysis failed.");
-      setAiResult(payload.result);
+      setAiResult({ examId: selected.id, result: payload.result });
     } catch (error) {
-      setAiError(error.message || "AI analysis failed. Please try again.");
+      setAiError({ examId: selected.id, message: error.message || "AI analysis failed. Please try again." });
     } finally {
       setAiLoading(false);
     }
@@ -213,8 +213,8 @@ export default function ExamAgentPage() {
             </div>
             <div className="agent-disclaimer"><CheckCircle2 size={16}/> Priority is based on recorded PYQ counts, verified question-bank coverage and your manually marked weak areas. It is not a guarantee of what will appear in the exam.</div>
             <div className="agent-ai-panel"><div><b>AI syllabus & PYQ analysis</b><p>AI topic explanations, evidence caveats and bilingual practice questions. Requires login and a configured server-side AI key.</p></div><button className="agent-primary" type="button" onClick={runAiAnalysis} disabled={aiLoading}>{aiLoading ? "Analyzing…" : "Analyze with AI"}</button></div>
-            {aiError && <p className="agent-ai-error" role="alert">{aiError}</p>}
-            {aiResult && <div className="agent-ai-results"><h3>AI analysis</h3><p>{aiResult.overview}</p>{aiResult.important_caveats?.length > 0 && <ul>{aiResult.important_caveats.map((item, index) => <li key={index}>{item}</li>)}</ul>}<h4>Topic insights</h4>{aiResult.topic_analysis.map((item, index) => <article className="agent-ai-topic" key={item.topic + index}><div><b>{item.topic}</b><span>{item.priority} priority · {item.confidence} confidence</span></div><p>{item.reason_hi}</p><small>{item.next_action_hi}</small></article>)}<h4>Practice questions — AI-generated, unverified</h4>{aiResult.practice_questions.map((q, index) => <article className="agent-ai-question" key={index}><b>{index + 1}. {q.question_hi}</b><small>{q.question_en}</small><ol>{q.options_hi.map((option, optionIndex) => <li key={optionIndex}>{option}</li>)}</ol><p>Answer: {q.options_hi[q.answer_index]}</p><small>{q.explanation_hi}</small></article>)}<div className="agent-disclaimer">{aiResult.question_notice}</div></div>}
+            {aiError?.examId === selected.id && <p className="agent-ai-error" role="alert">{aiError.message}</p>}
+            {aiResult?.examId === selected.id && <div className="agent-ai-results"><h3>AI analysis</h3><p>{aiResult.result.overview}</p>{aiResult.result.important_caveats?.length > 0 && <ul>{aiResult.important_caveats.map((item, index) => <li key={index}>{item}</li>)}</ul>}<h4>Topic insights</h4>{aiResult.result.topic_analysis.map((item, index) => <article className="agent-ai-topic" key={item.topic + index}><div><b>{item.topic}</b><span>{item.priority} priority · {item.confidence} confidence</span></div><p>{item.reason_hi}</p><small>{item.next_action_hi}</small></article>)}<h4>Practice questions — AI-generated, unverified</h4>{aiResult.result.practice_questions.map((q, index) => <article className="agent-ai-question" key={index}><b>{index + 1}. {q.question_hi}</b><small>{q.question_en}</small><ol>{q.options_hi.map((option, optionIndex) => <li key={optionIndex}>{option}</li>)}</ol><p>Answer: {q.options_hi[q.answer_index]}</p><small>{q.explanation_hi}</small></article>)}<div className="agent-disclaimer">{aiResult.result.question_notice}</div></div>}
             <div className="agent-countdown agent-metrics">
               <div className="agent-days"><strong>{plan.metrics.totalStudyHours}h</strong><span>planned study time</span></div>
               <div className="agent-days"><strong>{plan.metrics.plannedQuestionAttempts}</strong><span>planned question attempts</span></div>
