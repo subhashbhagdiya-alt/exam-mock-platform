@@ -80,7 +80,7 @@ export default function ExamAgentPage() {
       weak: false,
       evidence: "not-ranked",
     }));
-    setTopicText(sourceTopics.map((item) => [item.subject, item.name, item.frequency, item.verifiedQuestions].join(" | ")).join("\n"));
+    setTopicText(sourceTopics.map((item) => [item.subject, item.name, item.frequency, item.verifiedQuestions, item.weak ? "true" : "false"].join(" | ")).join("\n"));
   }
 
   function addExam(event) {
