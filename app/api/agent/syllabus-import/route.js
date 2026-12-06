@@ -4,9 +4,36 @@ import { validateExtractedSyllabus, validateSyllabusPdfBase64 } from "../../../.
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
+const MAX_REQUEST_BODY_BYTES = 4_250_000;
 const windows = globalThis.__examAgentSyllabusWindows || new Map();
 globalThis.__examAgentSyllabusWindows = windows;
 const fail = (message, status) => NextResponse.json({ error: message }, { status });
+
+async function readBodyWithinLimit(request) {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_REQUEST_BODY_BYTES) {
+      await reader.cancel().catch(() => {});
+      const error = new Error("PDF request bahut badi hai. 3 MB ya chhoti PDF use karein.");
+      error.status = 413;
+      throw error;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 export async function POST(request) {
   try {
@@ -16,12 +43,14 @@ export async function POST(request) {
     const auth = request.headers.get("authorization") || "";
     if (!auth.startsWith("Bearer ")) return fail("PDF import ke liye pehle login karein.", 401);
     const token = auth.slice(7).trim();
+    if (!token) return fail("PDF import ke liye pehle login karein.", 401);
     const client = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data, error } = await client.auth.getUser(token);
     if (error || !data?.user?.id) return fail("Login session expire ho gaya. Dobara login karein.", 401);
 
-    const raw = await request.text();
-    if (Buffer.byteLength(raw, "utf8") > 4_250_000) return fail("PDF request bahut badi hai. 3 MB ya chhoti PDF use karein.", 413);
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_REQUEST_BODY_BYTES) return fail("PDF request bahut badi hai. 3 MB ya chhoti PDF use karein.", 413);
+    const raw = await readBodyWithinLimit(request);
     let body;
     try { body = JSON.parse(raw); } catch { return fail("Invalid PDF import request.", 400); }
     try { validateSyllabusPdfBase64(body?.fileBase64); } catch (e) { return fail(e.message, 400); }
@@ -52,6 +81,7 @@ export async function POST(request) {
     try { return NextResponse.json({ success: true, ...validateExtractedSyllabus(parsed) }); }
     catch (e) { return fail(e.message, 422); }
   } catch (error) {
+    if (error?.status === 413) return fail(error.message, 413);
     if (error?.name === "TimeoutError" || error?.name === "AbortError") return fail("PDF extraction timeout. Chhoti ya text-based PDF try karein.", 504);
     return fail("PDF syllabus import failed. Please retry.", 500);
   }
