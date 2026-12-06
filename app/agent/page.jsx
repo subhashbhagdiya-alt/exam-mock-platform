@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
 import { buildCalendarDays, buildExamStudyPlan } from "../../lib/exam-agent-planner.mjs";
 import "./agent.css";
 
