@@ -111,6 +111,7 @@ export default function ExamAgentPage() {
     setAiLoading(true);
     setAiError("");
     setAiResult(null);
+    setPracticeAnswers({});
     try {
       if (!supabaseBrowser) throw new Error("Login service is not configured in this build.");
       const { data, error } = await supabaseBrowser.auth.getSession();
