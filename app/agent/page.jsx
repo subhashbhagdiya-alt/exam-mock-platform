@@ -142,7 +142,7 @@ export default function ExamAgentPage() {
     setSyllabusPreview([]);
     setSyllabusSelected([]);
     if (!file) return;
-    if (file.type && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+    if (!file.name.toLowerCase().endsWith(".pdf") || (file.type && !["application/pdf", "application/octet-stream", "binary/octet-stream"].includes(file.type))) {
       setSyllabusError("Sirf PDF syllabus file select karein.");
       return;
     }
@@ -183,7 +183,7 @@ export default function ExamAgentPage() {
     if (!additions.length) return;
     const existing = topicText.trim();
     const lines = additions.map((item) => [item.subject, item.name, 0, 0, "false", 50].join(" | "));
-    setTopicText([existing, ...lines].filter(Boolean).join("\\n"));
+    setTopicText([existing, ...lines].filter(Boolean).join("\n"));
     setSyllabusPreview([]);
     setSyllabusSelected([]);
   }
