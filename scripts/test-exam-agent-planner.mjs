@@ -7,19 +7,38 @@ assert.equal(getDaysUntilExam("2026-12-07", today), 1);
 assert.equal(getDaysUntilExam("2026-12-05", today), -1);
 
 const plan = buildExamStudyPlan({
-  examDate: "2026-12-10",
+  examDate: "2026-12-20",
   fromDate: today,
   hoursPerDay: 3,
   topics: [
-    { subject: "Maths", name: "Percentage", frequency: 2, verifiedQuestions: 18 },
-    { subject: "GK", name: "Constitution", frequency: 8, verifiedQuestions: 24, weak: true },
+    { subject: "Maths", name: "Percentage", frequency: 2, verifiedQuestions: 18, mastery: 60 },
+    { subject: "GK", name: "Constitution", frequency: 8, verifiedQuestions: 24, weak: true, mastery: 20 },
+    { subject: "Science", name: "Physics", frequency: 0, verifiedQuestions: 0, mastery: 35 },
   ],
 });
-assert.equal(plan.daysRemaining, 4);
-assert.equal(plan.schedule.length, 4);
+assert.equal(plan.daysRemaining, 14);
+assert.equal(plan.schedule.length, 15);
 assert.equal(plan.rankedTopics[0].name, "Constitution");
-assert.equal(plan.schedule.at(-1).type, "revision");
-assert.equal(plan.schedule[0].questionTarget > 0, true);
+assert.equal(plan.rankedTopics[0].scoreBreakdown.weakTopic, 25);
+assert.equal(plan.rankedTopics[0].evidenceConfidence, "medium");
+assert.equal(plan.schedule[0].type, "study");
+assert.equal(plan.schedule[0].blocks.reduce((sum, block) => sum + block.hours, 0), 3);
+assert.equal(plan.schedule.some((day) => day.type === "mock"), true);
+assert.equal(plan.schedule.at(-1).type, "final-revision");
+assert.equal(plan.schedule.at(-1).checkpoint.includes("Sleep"), true);
+assert.equal(plan.metrics.totalStudyHours, 45);
+assert.equal(plan.metrics.topicsWithoutVerifiedPractice, 1);
+assert.equal(plan.metrics.verifiedPracticeCoveragePercent, 67);
+assert.equal(plan.metrics.weeklyMockCount, 1);
+assert.equal(plan.guidance.some((item) => item.includes("not a prediction")), true);
+
+const examToday = buildExamStudyPlan({
+  examDate: "2026-12-06",
+  fromDate: today,
+  topics: [{ name: "Reasoning" }],
+});
+assert.equal(examToday.schedule.length, 1);
+assert.equal(examToday.schedule[0].type, "final-revision");
 
 const empty = buildExamStudyPlan({ examDate: "2026-12-10", fromDate: today, topics: [] });
 assert.match(empty.error, /topic/i);
