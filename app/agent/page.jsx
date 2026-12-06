@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { createClient } from "@supabase/supabase-js";
 import { ArrowLeft, BookOpen, BrainCircuit, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, Target, Trash2 } from "lucide-react";
 import { buildCalendarDays, buildExamStudyPlan } from "../../lib/exam-agent-planner.mjs";
 import "./agent.css";
 
 const STORAGE_KEY = "exam-prep-ai-agent-exams-v1";
+const supabaseBrowser = typeof window !== "undefined" && process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ? createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) : null;
 const today = () => {
   const date = new Date();
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
@@ -27,6 +29,9 @@ export default function ExamAgentPage() {
   const [month, setMonth] = useState(() => new Date().getMonth());
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [saved, setSaved] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [aiResult, setAiResult] = useState(null);
 
   useEffect(() => {
     try {
@@ -98,6 +103,30 @@ export default function ExamAgentPage() {
     setSelectedId(id);
     setMonth(Number(examDate.slice(5, 7)) - 1);
     setYear(Number(examDate.slice(0, 4)));
+  }
+
+  async function runAiAnalysis() {
+    if (!selected) return;
+    setAiLoading(true);
+    setAiError("");
+    setAiResult(null);
+    try {
+      if (!supabaseBrowser) throw new Error("Login service is not configured in this build.");
+      const { data, error } = await supabaseBrowser.auth.getSession();
+      if (error || !data?.session?.access_token) throw new Error("AI analysis ke liye pehle login karein.");
+      const response = await fetch("/api/agent/analyze", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: "Bearer " + data.session.access_token },
+        body: JSON.stringify({ examName: selected.name, examDate: selected.date, topics: selected.topics })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "AI analysis failed.");
+      setAiResult(payload.result);
+    } catch (error) {
+      setAiError(error.message || "AI analysis failed. Please try again.");
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   function removeExam(id) {
@@ -183,6 +212,9 @@ export default function ExamAgentPage() {
               <div className="agent-days"><strong>{selected.hours}h</strong><span>daily target</span></div>
             </div>
             <div className="agent-disclaimer"><CheckCircle2 size={16}/> Priority is based on recorded PYQ counts, verified question-bank coverage and your manually marked weak areas. It is not a guarantee of what will appear in the exam.</div>
+            <div className="agent-ai-panel"><div><b>AI syllabus & PYQ analysis</b><p>AI topic explanations, evidence caveats and bilingual practice questions. Requires login and a configured server-side AI key.</p></div><button className="agent-primary" type="button" onClick={runAiAnalysis} disabled={aiLoading}>{aiLoading ? "Analyzing…" : "Analyze with AI"}</button></div>
+            {aiError && <p className="agent-ai-error" role="alert">{aiError}</p>}
+            {aiResult && <div className="agent-ai-results"><h3>AI analysis</h3><p>{aiResult.overview}</p>{aiResult.important_caveats?.length > 0 && <ul>{aiResult.important_caveats.map((item, index) => <li key={index}>{item}</li>)}</ul>}<h4>Topic insights</h4>{aiResult.topic_analysis.map((item, index) => <article className="agent-ai-topic" key={item.topic + index}><div><b>{item.topic}</b><span>{item.priority} priority · {item.confidence} confidence</span></div><p>{item.reason_hi}</p><small>{item.next_action_hi}</small></article>)}<h4>Practice questions — AI-generated, unverified</h4>{aiResult.practice_questions.map((q, index) => <article className="agent-ai-question" key={index}><b>{index + 1}. {q.question_hi}</b><small>{q.question_en}</small><ol>{q.options_hi.map((option, optionIndex) => <li key={optionIndex}>{option}</li>)}</ol><p>Answer: {q.options_hi[q.answer_index]}</p><small>{q.explanation_hi}</small></article>)}<div className="agent-disclaimer">{aiResult.question_notice}</div></div>}
             <div className="agent-countdown agent-metrics">
               <div className="agent-days"><strong>{plan.metrics.totalStudyHours}h</strong><span>planned study time</span></div>
               <div className="agent-days"><strong>{plan.metrics.plannedQuestionAttempts}</strong><span>planned question attempts</span></div>
