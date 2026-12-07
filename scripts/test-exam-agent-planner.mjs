@@ -78,4 +78,4 @@ const adaptivePlan = buildExamStudyPlan({
 });
 assert.equal(adaptivePlan.rankedTopics[0].name, "Percentage", "weak practice performance should affect priority ranking");
 assert.equal(applyTopicPerformance(baseTopics, [{ subject: "Maths", name: "Percentage", attempted: 4, correct: 1 }])[0].weak, false, "small samples do not overwrite weak status");
-\nconsole.log("Exam agent planner tests passed.");
+console.log("Exam agent planner tests passed.");
