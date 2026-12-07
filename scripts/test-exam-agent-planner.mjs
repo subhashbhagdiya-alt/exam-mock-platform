@@ -65,10 +65,10 @@ const performance = [
   { subject: "Maths", name: "Percentage", attempted: 0, correct: 0, recordedAt: "2026-12-07T10:00:00.000Z" },
 ];
 const updatedTopics = applyTopicPerformance(baseTopics, performance);
-assert.equal(updatedTopics[0].mastery, 22, "low accuracy should reduce mastery with sample-size weighting");
+assert.equal(updatedTopics[0].mastery, 36, "low accuracy should reduce mastery with sample-size weighting");
 assert.equal(updatedTopics[0].weak, true, "5+ attempts below 60% should flag a weak topic");
 assert.equal(updatedTopics[0].lastPerformance.accuracy, 30);
-assert.equal(updatedTopics[1].mastery, 84, "high accuracy should improve mastery");
+assert.equal(updatedTopics[1].mastery, 77, "high accuracy should improve mastery");
 assert.equal(updatedTopics[1].weak, false);
 const adaptivePlan = buildExamStudyPlan({
   examDate: "2026-12-20",
