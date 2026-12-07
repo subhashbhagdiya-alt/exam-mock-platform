@@ -215,7 +215,7 @@ export default function ExamAgentPage() {
       }
       records.push({ subject: topic.subject || "General", name: topic.name, attempted, correct, recordedAt: new Date().toISOString() });
     }
-    const updated = { ...selected, performance: [...(selected.performance || []), ...records] };
+    const updated = { ...selected, performance: [...(selected.performance || []), ...records].slice(-200) };
     persist(events.map((item) => item.id === selected.id ? updated : item));
     setPerformanceDraft("");
   }
