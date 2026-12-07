@@ -194,7 +194,7 @@ export default function ExamAgentPage() {
   function saveTopicPerformance() {
     if (!selected) return;
     setPerformanceError("");
-    const lines = performanceDraft.split("\\n").map((line) => line.trim()).filter(Boolean);
+    const lines = performanceDraft.split("\n").map((line) => line.trim()).filter(Boolean);
     if (!lines.length || lines.length > 100) {
       setPerformanceError("1 se 100 topic-result lines enter karein.");
       return;
@@ -321,7 +321,7 @@ export default function ExamAgentPage() {
             <div className="agent-ai-panel agent-performance-panel">
               <div><b>Update from practice / mock results</b><p>Har line mein topic-wise attempted aur correct questions record karein. Mastery aur weak-topic priority next plan calculation mein update hogi.</p></div>
               <label className="agent-form">Subject | Topic | Attempted | Correct
-                <textarea value={performanceDraft} onChange={(event) => setPerformanceDraft(event.target.value)} rows={3} placeholder={"Maths | Percentage | 20 | 11\\nGK | Constitution | 15 | 12"}/>
+                <textarea value={performanceDraft} onChange={(event) => setPerformanceDraft(event.target.value)} rows={3} placeholder={"Maths | Percentage | 20 | 11\nGK | Constitution | 15 | 12"}/>
               </label>
               <button className="agent-primary" type="button" onClick={saveTopicPerformance} disabled={!performanceDraft.trim()}>Save performance & update plan</button>
               {performanceError && <p className="agent-ai-error" role="alert">{performanceError}</p>}
