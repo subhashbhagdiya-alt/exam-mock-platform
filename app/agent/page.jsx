@@ -37,6 +37,8 @@ export default function ExamAgentPage() {
   const [syllabusSelected, setSyllabusSelected] = useState([]);
   const [syllabusLoading, setSyllabusLoading] = useState(false);
   const [syllabusError, setSyllabusError] = useState("");
+  const [performanceDraft, setPerformanceDraft] = useState("");
+  const [performanceError, setPerformanceError] = useState("");
 
   useEffect(() => {
     try {
@@ -58,6 +60,7 @@ export default function ExamAgentPage() {
     examDate: selected.date,
     hoursPerDay: selected.hours,
     topics: selected.topics,
+    performance: selected.performance || [],
   }) : null, [selected]);
   const calendarDays = useMemo(() => buildCalendarDays(year, month), [year, month]);
   const eventByDate = useMemo(() => new Map(events.map((item) => [item.date, item])), [events]);
@@ -188,6 +191,35 @@ export default function ExamAgentPage() {
     setSyllabusSelected([]);
   }
 
+  function saveTopicPerformance() {
+    if (!selected) return;
+    setPerformanceError("");
+    const lines = performanceDraft.split("\\n").map((line) => line.trim()).filter(Boolean);
+    if (!lines.length || lines.length > 100) {
+      setPerformanceError("1 se 100 topic-result lines enter karein.");
+      return;
+    }
+    const records = [];
+    for (const [index, line] of lines.entries()) {
+      const [subject, name, attemptedText, correctText] = line.split("|").map((part) => part.trim());
+      const attempted = Number(attemptedText);
+      const correct = Number(correctText);
+      if (!name || !Number.isInteger(attempted) || !Number.isInteger(correct) || attempted < 1 || attempted > 1000 || correct < 0 || correct > attempted) {
+        setPerformanceError("Line " + (index + 1) + " galat hai. Format: Subject | Topic | Attempted | Correct (attempted 1–1000).");
+        return;
+      }
+      const topic = selected.topics.find((item) => item.name.toLowerCase() === name.toLowerCase() && String(item.subject || "General").toLowerCase() === String(subject || "General").toLowerCase());
+      if (!topic) {
+        setPerformanceError("Line " + (index + 1) + ": topic saved syllabus mein nahi mila. Subject aur topic name exact rakhein.");
+        return;
+      }
+      records.push({ subject: topic.subject || "General", name: topic.name, attempted, correct, recordedAt: new Date().toISOString() });
+    }
+    const updated = { ...selected, performance: [...(selected.performance || []), ...records] };
+    persist(events.map((item) => item.id === selected.id ? updated : item));
+    setPerformanceDraft("");
+  }
+
   function removeExam(id) {
     const next = events.filter((item) => item.id !== id);
     persist(next);
@@ -286,6 +318,15 @@ export default function ExamAgentPage() {
               <div className="agent-days"><strong>{selected.hours}h</strong><span>daily target</span></div>
             </div>
             <div className="agent-disclaimer"><CheckCircle2 size={16}/> Priority is based on recorded PYQ counts, verified question-bank coverage and your manually marked weak areas. It is not a guarantee of what will appear in the exam.</div>
+            <div className="agent-ai-panel agent-performance-panel">
+              <div><b>Update from practice / mock results</b><p>Har line mein topic-wise attempted aur correct questions record karein. Mastery aur weak-topic priority next plan calculation mein update hogi.</p></div>
+              <label className="agent-form">Subject | Topic | Attempted | Correct
+                <textarea value={performanceDraft} onChange={(event) => setPerformanceDraft(event.target.value)} rows={3} placeholder={"Maths | Percentage | 20 | 11\\nGK | Constitution | 15 | 12"}/>
+              </label>
+              <button className="agent-primary" type="button" onClick={saveTopicPerformance} disabled={!performanceDraft.trim()}>Save performance & update plan</button>
+              {performanceError && <p className="agent-ai-error" role="alert">{performanceError}</p>}
+              <small className="agent-help">Accuracy ko sample size ke hisaab se existing mastery ke saath blend kiya jayega. 5+ attempts par accuracy 60% se kam ho to topic weak mark hoga. Latest entry per topic active rahegi.</small>
+            </div>
             <div className="agent-ai-panel"><div><b>AI syllabus & PYQ analysis</b><p>AI topic explanations, evidence caveats and bilingual practice questions. Requires login and a configured server-side AI key.</p></div><button className="agent-primary" type="button" onClick={runAiAnalysis} disabled={aiLoading}>{aiLoading ? "Analyzing…" : "Analyze with AI"}</button></div>
             {aiError?.examId === selected.id && <p className="agent-ai-error" role="alert">{aiError.message}</p>}
             {aiResult?.examId === selected.id && <div className="agent-ai-results"><h3>AI analysis</h3><p>{aiResult.result.overview}</p>{aiResult.result.important_caveats?.length > 0 && <ul>{aiResult.result.important_caveats.map((item, index) => <li key={index}>{item}</li>)}</ul>}<h4>Topic insights</h4>{aiResult.result.topic_analysis.map((item, index) => <article className="agent-ai-topic" key={item.topic + index}><div><b>{item.topic}</b><span>{item.priority} priority · {item.confidence} confidence</span></div><p>{item.reason_hi}</p><small>{item.next_action_hi}</small></article>)}<h4>Practice questions — AI-generated, unverified</h4>{aiResult.result.practice_questions.map((q, index) => <article className="agent-ai-question" key={index}><b>{index + 1}. {q.question_hi}</b><small>{q.question_en}</small><div className="agent-practice-options">{q.options_hi.map((option, optionIndex) => { const answerKey = aiResult.examId + ":" + index; const chosen = practiceAnswers[answerKey]; const revealed = chosen !== undefined; const correct = optionIndex === q.answer_index; return <button type="button" key={optionIndex} className={"agent-practice-option" + (revealed && correct ? " is-correct" : "") + (revealed && chosen === optionIndex && !correct ? " is-wrong" : "")} disabled={revealed} aria-pressed={chosen === optionIndex} onClick={() => setPracticeAnswers((current) => ({ ...current, [answerKey]: optionIndex }))}><span>{String.fromCharCode(65 + optionIndex)}.</span>{option}</button>; })}</div>{practiceAnswers[aiResult.examId + ":" + index] !== undefined && <div className={"agent-practice-feedback " + (practiceAnswers[aiResult.examId + ":" + index] === q.answer_index ? "is-correct" : "is-wrong")}><b>{practiceAnswers[aiResult.examId + ":" + index] === q.answer_index ? "Correct answer" : "Incorrect answer"}</b><p>Answer: {q.options_hi[q.answer_index]}</p><small>{q.explanation_hi}</small></div>}</article>)}<div className="agent-disclaimer">{aiResult.result.question_notice}</div></div>}
@@ -298,7 +339,7 @@ export default function ExamAgentPage() {
             <div className="agent-disclaimer"><Target size={16}/> {plan.metrics.weakTopicCount} weak / low-mastery topics · {plan.metrics.topicsWithoutVerifiedPractice} topics have no verified practice questions yet. These are coverage gaps, not proof that a topic is unimportant.</div>
             <div className="agent-topic-table">
               <div className="agent-table-head"><span>Priority topic</span><span>PYQ signal</span><span>Verified bank</span><span>Action</span></div>
-              {(plan.rankedTopics || []).slice(0, 12).map((topic, index) => <div className="agent-topic-row" key={topic.subject + topic.name}><span><b>{index + 1}. {topic.name}</b><small>{topic.subject} · mastery {topic.mastery}%</small></span><span>{topic.frequency || "No PYQ data"}</span><span>{topic.verifiedQuestions}</span><span>{topic.priorityScore}/100 · {topic.priorityReason} · evidence: {topic.evidenceConfidence}</span></div>)}
+              {(plan.rankedTopics || []).slice(0, 12).map((topic, index) => <div className="agent-topic-row" key={topic.subject + topic.name}><span><b>{index + 1}. {topic.name}</b><small>{topic.subject} · mastery {topic.mastery}%{topic.lastPerformance ? " · latest accuracy " + topic.lastPerformance.accuracy + "% (" + topic.lastPerformance.correct + "/" + topic.lastPerformance.attempted + ")" : ""}</small></span><span>{topic.frequency || "No PYQ data"}</span><span>{topic.verifiedQuestions}</span><span>{topic.priorityScore}/100 · {topic.priorityReason} · evidence: {topic.evidenceConfidence}</span></div>)}
             </div>
             <div className="agent-schedule-heading"><div><h3>Daily study schedule</h3><p>Study → practice → revise</p></div><button className="agent-refresh" onClick={() => setSelectedId(selected.id)}><RefreshCw size={15}/> Refresh</button></div>
             <div className="agent-schedule">
