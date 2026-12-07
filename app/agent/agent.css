@@ -11,3 +11,5 @@
 .agent-syllabus-preview>label{display:flex;grid-template-columns:auto 1fr;align-items:center;gap:9px;color:#c7cadd;font-size:11px;font-weight:500}
 .agent-syllabus-preview>label input{width:16px;height:16px;accent-color:#a99bff}
 .agent-syllabus-preview .agent-primary{width:100%}
+
+.agent-performance-panel{align-items:stretch;flex-direction:column}.agent-performance-panel .agent-primary{width:100%}.agent-performance-panel .agent-form{width:100%}.agent-performance-panel textarea{min-height:76px}
