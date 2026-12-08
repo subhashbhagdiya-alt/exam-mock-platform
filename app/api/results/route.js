@@ -40,7 +40,7 @@ function mfaBlockedResponse(check) {
   return NextResponse.json({ error: check.error, code: check.code }, { status: check.status });
 }
 
-const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, language, created_at";
+const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, review_snapshot, language, created_at";
 
 function validSessionKey(value) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
@@ -70,7 +70,7 @@ async function cleanResult(body, dataClient, authUserId = null) {
   const sourceIds = validateResultQuestionMapping(body.question_ids, body.total_questions);
 
   const { data: questions, error: qError } = await dataClient.from("question_bank")
-    .select("id,answer_index,exam_id,active,verified")
+    .select("id,answer_index,exam_id,active,verified,question_hi,question_en,options,explanation_hi,explanation_en,subject,topic")
     .in("id", sourceIds).eq("exam_id", body.exam_id).eq("active", true).eq("verified", true);
   if (qError) {
     console.error("results API: question lookup failed", qError.message);
@@ -91,6 +91,33 @@ async function cleanResult(body, dataClient, authUserId = null) {
 
   const total = localIds.length;
   if (total < 1 || correct + wrong + unanswered !== total) throw new Error("Invalid question counts");
+
+  const optionOrders = body.option_orders && typeof body.option_orders === "object" && !Array.isArray(body.option_orders)
+    ? body.option_orders : {};
+  const reviewSnapshotQuestions = localIds.map(localId => {
+    const question = byId.get(String(body.question_ids[localId]).toLowerCase());
+    const options = Array.isArray(question.options) ? question.options.slice(0, 4).map(option => String(option)) : [];
+    if (options.length !== 4) throw new Error("Question options are no longer valid");
+    const proposedOrder = optionOrders[localId];
+    const order = Array.isArray(proposedOrder) ? proposedOrder : [0, 1, 2, 3];
+    if (order.length !== 4 || new Set(order).size !== 4 ||
+        order.some(index => !Number.isInteger(index) || index < 0 || index > 3)) {
+      throw new Error("Invalid option order");
+    }
+    return {
+      id: String(localId),
+      source_id: question.id,
+      question_hi: String(question.question_hi || question.question_en || "").slice(0, 5000),
+      question_en: String(question.question_en || question.question_hi || "").slice(0, 5000),
+      options,
+      option_order: order,
+      answer_index: Number(question.answer_index),
+      explanation_hi: String(question.explanation_hi || "").slice(0, 5000),
+      explanation_en: String(question.explanation_en || "").slice(0, 5000),
+      subject: String(question.subject || "General").slice(0, 120),
+      topic: String(question.topic || "").slice(0, 160)
+    };
+  });
 
   const practiceMode = body.practice_mode === true;
   const fullExamMode = body.full_exam_mode === true;
@@ -114,6 +141,7 @@ async function cleanResult(body, dataClient, authUserId = null) {
     score, total_questions: total, correct, wrong, unanswered, accuracy,
     answers: body.answers,
     review_ids: Array.isArray(body.review_ids) ? body.review_ids : [],
+    review_snapshot: { version: 1, questions: reviewSnapshotQuestions },
     language: body.language === "en" ? "en" : "hi",
     gross_score: gross, negative_score: negative,
     marks_per_question: marks, negative_marks_per_question: negativePer,
