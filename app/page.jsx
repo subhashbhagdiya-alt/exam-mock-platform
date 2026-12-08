@@ -1904,7 +1904,6 @@ export default function HomePage() {
         ? question.option_order : originalOptions.map((_, optionIndex) => optionIndex);
       let options = originalOptions;
       try { options = reorderOptions(originalOptions, order); } catch {}
-      const correctDisplayed = question.answer_index !== null && question.answer_index !== undefined && Number.isInteger(Number(question.answer_index)) ? order.indexOf(Number(question.answer_index)) : undefined;
       const localId = String(question.id ?? index + 1);
       return {
         id: localId,
