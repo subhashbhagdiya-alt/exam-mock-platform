@@ -41,18 +41,22 @@ export default function ExamAgentPage() {
   const [performanceError, setPerformanceError] = useState("");
 
   useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (Array.isArray(stored)) {
-        setEvents(stored);
-        if (stored[0]) setSelectedId(stored[0].id);
-      }
-    } catch { setEvents([]); }
+    let active = true;
+    const storageFrame = window.requestAnimationFrame(() => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (active && Array.isArray(stored)) {
+          setEvents(stored);
+          if (stored[0]) setSelectedId(stored[0].id);
+        }
+      } catch { if (active) setEvents([]); }
+    });
     fetch("/api/job-tracks")
       .then((response) => { if (!response.ok) throw new Error("Exam catalogue is temporarily unavailable."); return response.json(); })
       .then((payload) => setTracks(Array.isArray(payload.data) ? payload.data : []))
       .catch((error) => setTrackError(error.message))
-      .finally(() => setLoadingTracks(false));
+      .finally(() => { if (active) setLoadingTracks(false); });
+    return () => { active = false; window.cancelAnimationFrame(storageFrame); };
   }, []);
 
   const selected = events.find((item) => item.id === selectedId) || null;
