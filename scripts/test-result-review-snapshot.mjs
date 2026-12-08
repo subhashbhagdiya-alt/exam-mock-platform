@@ -13,6 +13,8 @@ assert.match(route, /reviewSnapshotQuestions/);
 assert.match(route, /optionOrders/);
 assert.match(route, /answer_index: Number\(question\.answer_index\)/);
 assert.match(page, /function openHistoricalResult\(item\)/);
+assert.match(page, /question\.answer_index === null \|\| question\.answer_index === undefined/);
+assert.match(page, /originalReview\.answer !== null && originalReview\.answer !== undefined/);
 assert.match(page, /onClick=\{\(\) => openHistoricalResult\(h\)\}/);
 assert.match(page, /This result was saved in an older format/);
 assert.match(migration, /add column if not exists review_snapshot jsonb/i);
