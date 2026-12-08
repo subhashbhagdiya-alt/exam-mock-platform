@@ -23,6 +23,7 @@ jobs:
           fi
       - run: npm run lint
       - run: npm run test:result-validation
+      - run: npm run test:result-review-snapshot
       - run: npm run test:option-order
       - run: npm run test:question-pool
       - run: npm run test:grade-submission-validation
