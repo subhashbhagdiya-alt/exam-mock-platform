@@ -4969,3 +4969,14 @@ undefined
   background: rgba(248,246,255,.98) !important;
 }
 .shell.theme-light .mobile-bottom-more-panel > button { color: #302b45 !important; }
+
+/* Historical result review: make each saved attempt an accessible, full-row action. */
+.history-item{width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;position:relative;transition:border-color .18s,transform .18s,background .18s}
+.history-item:hover{border-color:#7568b7;background:#191b2b;transform:translateY(-1px)}
+.history-item:focus-visible{outline:2px solid #a99bff;outline-offset:3px}
+.history-main{min-width:0}
+.history-main b{display:block;overflow-wrap:anywhere}
+.history-open{display:inline-flex;align-items:center;gap:5px;margin-left:6px;font-size:9px;color:#b7aaff;white-space:nowrap}
+.review-history-empty{margin-top:18px;padding:28px 18px}
+.review-history-empty p{max-width:620px;margin-left:auto;margin-right:auto}
+@media(max-width:760px){.history-open{font-size:8px;margin-left:0}.history-item>strong{font-size:16px}.history-main b{font-size:11px}}
