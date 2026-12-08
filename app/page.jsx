@@ -914,6 +914,7 @@ export default function HomePage() {
   const [seconds, setSeconds] = useState(600);
   const [result, setResult] = useState(null);
   const [reviewAnswers, setReviewAnswers] = useState({});
+  const [isHistoricalResult, setIsHistoricalResult] = useState(false);
   const [testSessionId, setTestSessionId] = useState("");
   const [testSessionKey, setTestSessionKey] = useState("");
   const [grading, setGrading] = useState(false);
@@ -1895,7 +1896,74 @@ export default function HomePage() {
       window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
     }
   }
+  function openHistoricalResult(item) {
+    const snapshotQuestions = Array.isArray(item?.review_snapshot?.questions) ? item.review_snapshot.questions : [];
+    const mappedQuestions = snapshotQuestions.map((question, index) => {
+      const originalOptions = Array.isArray(question.options) ? question.options : [];
+      const order = Array.isArray(question.option_order) && question.option_order.length === originalOptions.length
+        ? question.option_order : originalOptions.map((_, optionIndex) => optionIndex);
+      let options = originalOptions;
+      try { options = reorderOptions(originalOptions, order); } catch {}
+      const correctDisplayed = Number.isInteger(Number(question.answer_index)) ? order.indexOf(Number(question.answer_index)) : undefined;
+      const localId = String(question.id ?? index + 1);
+      return {
+        id: localId,
+        sourceId: question.source_id || null,
+        subject: question.subject || "General",
+        topic: question.topic || "",
+        hi: question.question_hi || question.question_en || "",
+        en: question.question_en || question.question_hi || "",
+        options,
+        optionsHi: null,
+        optionsEn: null,
+        optionOrder: options.map((_, optionIndex) => optionIndex)
+      };
+    });
+    const displayedAnswers = {};
+    const displayedReview = {};
+    for (const question of snapshotQuestions) {
+      const id = String(question.id);
+      const originalOrder = Array.isArray(question.option_order) ? question.option_order : [0, 1, 2, 3];
+      const selectedOriginal = item?.answers?.[id];
+      if (selectedOriginal !== undefined && selectedOriginal !== null && selectedOriginal !== "") {
+        const selectedDisplayed = originalOrder.indexOf(Number(selectedOriginal));
+        if (selectedDisplayed >= 0) displayedAnswers[id] = selectedDisplayed;
+      }
+      const correctOriginal = Number(question.answer_index);
+      const correctDisplayed = Number.isInteger(correctOriginal) ? originalOrder.indexOf(correctOriginal) : undefined;
+      displayedReview[id] = {
+        id,
+        answer: correctDisplayed >= 0 ? correctDisplayed : undefined,
+        explanation_hi: question.explanation_hi || "",
+        explanation_en: question.explanation_en || ""
+      };
+    }
+    setResult({
+      ...item,
+      score: Number(item.score || 0),
+      correct: Number(item.correct || 0),
+      wrong: Number(item.wrong || 0),
+      unanswered: Number(item.unanswered || 0),
+      accuracy: Number(item.accuracy || 0),
+      gross_score: Number(item.gross_score || 0),
+      negative_score: Number(item.negative_score || 0),
+      total_questions: Number(item.total_questions || snapshotQuestions.length || 0),
+      marks_per_question: Number(item.marks_per_question || 1),
+      test_name: item.test_name || t("क्विक मॉक टेस्ट", "Quick mock test")
+    });
+    setTestQuestions(mappedQuestions);
+    setAnswers(displayedAnswers);
+    setReviewAnswers(displayedReview);
+    setIsHistoricalResult(true);
+    setView("result");
+    if (typeof window !== "undefined") {
+      window.history.replaceState({ view: "result" }, "", "#result");
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }
+
   function startTest() {
+    setIsHistoricalResult(false);
     setAuthMessage("");
     const readySelectedExam = selectedTrackData?.exam_slug && selectedTrackData?.question_bank_ready;
     if (!readySelectedExam || !availableQuestionCount) {
@@ -1947,7 +2015,25 @@ export default function HomePage() {
         localStorage.removeItem(legacySeenKey);
       } catch {}
       const displayedReview = mapOriginalReviewToDisplayed(graded.review || [], optionOrders);
+      const originalReviewById = Object.fromEntries((graded.review || []).map(item => [String(item.id), item]));
       setReviewAnswers(Object.fromEntries(displayedReview.map(item => [String(item.id), item])));
+      const reviewSnapshot = testQuestions.map(item => {
+        const originalReview = originalReviewById[String(item.id)] || {};
+        return {
+          id: String(item.id),
+          source_id: item.sourceId,
+          question_hi: item.hi || item.en || "",
+          question_en: item.en || item.hi || "",
+          options: Array.isArray(item.options) ? item.options.map(option => String(option)) : [],
+          option_order: optionOrders[String(item.id)] || [0, 1, 2, 3],
+          answer_index: Number.isInteger(Number(originalReview.answer)) ? Number(originalReview.answer) : null,
+          explanation_hi: String(originalReview.explanation_hi || originalReview.explanation || ""),
+          explanation_en: String(originalReview.explanation_en || originalReview.explanation || ""),
+          subject: item.subject || "General",
+          topic: item.topic || ""
+        };
+      });
+      setIsHistoricalResult(false);
       const summary = {
         practice_mode: true,
         full_exam_mode: selectedSubject === "all" && selectedTopic === "all" && testQuestions.length === Number(examConfig.total_questions),
@@ -1962,6 +2048,7 @@ export default function HomePage() {
         accuracy: Number(graded.accuracy || 0),
         answers: { ...originalAnswers },
         review_ids: [...review],
+        review_snapshot: { version: 1, questions: reviewSnapshot },
         language,
         total_questions: Number(graded.total_questions || testQuestions.length),
         marks_per_question: Number(graded.marks_per_question || examConfig.marks_per_question || 1),
@@ -1997,7 +2084,7 @@ export default function HomePage() {
             localStorage.setItem("exam_prep_device_key", deviceKey);
           }
         }
-        const body = { session_key: sessionKey, practice_mode: true, requested_total_questions: practiceQuestionCount, requested_duration_minutes: practiceDuration, user_id: user?.id || null, device_key: deviceKey, ...summary };
+        const body = { session_key: sessionKey, practice_mode: true, requested_total_questions: practiceQuestionCount, requested_duration_minutes: practiceDuration, user_id: user?.id || null, device_key: deviceKey, option_orders: optionOrders, ...summary };
         retryablePayload = body;
         if (!navigator.onLine) {
           const canSync = Boolean(user?.id && deviceKey);
@@ -2341,8 +2428,8 @@ export default function HomePage() {
             </div>
           </div>
           <div className="review-panel">
-            <div className="section-heading"><div><h2>{t("सवालों की समीक्षा","Review your answers")}</h2><p>{t("सही उत्तर और व्याख्या देखें।","See the correct answer and explanation.")}</p></div><div className="review-heading-actions">{renderQuestionLanguageSwitch()}<span className="section-count">{result.total_questions} {t("सवाल","QUESTIONS")}</span></div></div>
-            {testQuestions.map((item,i) => {
+            <div className="section-heading"><div><h2>{t("सवालों की समीक्षा","Review your answers")}</h2><p>{t("सही उत्तर और व्याख्या देखें।","See the correct answer and explanation.")}</p></div><div className="review-heading-actions">{testQuestions.length > 0 && renderQuestionLanguageSwitch()}<span className="section-count">{result.total_questions} {t("सवाल","QUESTIONS")}</span></div></div>
+            {!testQuestions.length ? <div className="empty-state review-history-empty"><div className="empty-icon"><Info size={24}/></div><h2>{t("पुराने रिज़ल्ट का Answer Review उपलब्ध नहीं है","Answer review is unavailable for this older result")}</h2><p>{t("यह रिज़ल्ट पुराने format में सेव हुआ था। उस समय सवालों का सुरक्षित snapshot सेव नहीं होता था, इसलिए सही/गलत जवाब का अनुमान नहीं लगाया जाएगा। नए टेस्ट में पूरा Answer Review सेव होगा।","This result was saved in an older format without a question snapshot. Correct answers cannot be reconstructed safely, so no answers are guessed. New attempts will save the complete answer review.")}</p></div> : testQuestions.map((item,i) => {
               const answer = answers[item.id];
               const reviewItem = reviewAnswers[String(item.id)] || {};
               const correctAnswer = reviewItem.answer;
@@ -2356,7 +2443,7 @@ export default function HomePage() {
               return <div className="review-question" key={item.id}><div className={"review-status " + (answer === undefined ? "status-empty" : isRight ? "status-right" : "status-wrong")}>{answer === undefined ? "—" : isRight ? <Check size={16}/> : <X size={16}/>}</div><div className="review-body"><b>{i+1}. {reviewQuestionText}</b><span>{t("आपका जवाब:","Your answer:")} {answer === undefined ? t("जवाब नहीं दिया","Not answered") : reviewOptions[answer]}</span><span className="correct-answer">{t("सही जवाब:","Correct answer:")} {correctAnswer === undefined ? t("उपलब्ध नहीं","Unavailable") : reviewOptions[correctAnswer]}</span>{explanation ? <details className="review-explanation" open={!isRight}><summary>{t("उत्तर की व्याख्या","Explanation")}</summary><p>{explanation}</p></details> : answer !== undefined && !isRight && correctAnswer !== undefined ? <details className="review-explanation review-explanation-fallback" open><summary>{t("आपका जवाब गलत क्यों था?","Why this answer was incorrect")}</summary><p>{t(`आपने विकल्प ${String.fromCharCode(65 + answer)} — ${reviewOptions[answer]} चुना। इस प्रश्न का सही उत्तर विकल्प ${String.fromCharCode(65 + correctAnswer)} — ${reviewOptions[correctAnswer]} है। इस सवाल के लिए verified question bank में अलग से विस्तृत व्याख्या नहीं दी गई है।`, `You selected option ${String.fromCharCode(65 + answer)} — ${reviewOptions[answer]}. The verified correct answer is option ${String.fromCharCode(65 + correctAnswer)} — ${reviewOptions[correctAnswer]}. A separate detailed explanation has not been provided for this question.`)}</p></details> : <p className="review-explanation-missing">{t("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।","A detailed explanation is not available for this question yet.")}</p>}</div></div>;
             })}
           </div>
-          <div className="result-actions"><button className="secondary-button" onClick={() => setView("home")}><Home size={17}/>{t("डैशबोर्ड","Dashboard")}</button><button className="primary-button" onClick={startTest}><RotateCcw size={17}/>{t("फिर से टेस्ट दें","Retake test")}</button></div>
+          <div className="result-actions">{isHistoricalResult ? <button className="secondary-button" onClick={() => navigateTo("history")}><ChevronLeft size={17}/>{t("सभी रिज़ल्ट","All results")}</button> : <><button className="secondary-button" onClick={() => setView("home")}><Home size={17}/>{t("डैशबोर्ड","Dashboard")}</button><button className="primary-button" onClick={startTest}><RotateCcw size={17}/>{t("फिर से टेस्ट दें","Retake test")}</button></>}</div>
         </div>}
 
 
@@ -2480,7 +2567,7 @@ export default function HomePage() {
           <div className="bottom-note"><div className="note-icon"><ShieldCheck size={18}/></div><div><b>{t("Source integrity","Source integrity")}</b><p>{t("Third-party copyrighted PDFs को हम अपनी site पर copy/re-host नहीं करते; original source/download page पर भेजते हैं।","We link to third-party original/download pages instead of copying or re-hosting copyrighted PDFs.")}</p></div></div>
         </div>}
 
-        {view === "history" && <div className="content">{storageMessage && <div className="bottom-note"><div className="note-icon"><Info size={18}/></div><div><b>{t("डेटा सेव स्थिति","Storage status")}</b><p>{storageMessage}</p></div></div>}<div className="eyebrow"><span className="eyebrow-line"/> {t("आपकी प्रगति","YOUR JOURNEY")}</div><h1>{t("आपके रिज़ल्ट","Your results")}</h1><p className="intro">{t("आपके हाल के मॉक टेस्ट और प्रगति यहाँ दिखाई देंगे।","Your recent mock test attempts and progress appear here.")}</p>{history.length ? <div className="history-list">{history.map((h,i)=><div className="history-item" key={i}><div className="history-icon"><Award size={21}/></div><div className="history-main"><b>{h.test_name || t("क्विक मॉक टेस्ट","Quick mock test")}</b><span>{t("प्रयास","Attempt")} {history.length-i} · {h.accuracy}% {t("सटीकता","accuracy")}</span></div><strong>{h.score}/{Number(h.total_questions || 10) * Number(h.marks_per_question || 1)}</strong><span className="history-grade">{(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.8?t("बहुत अच्छा","Great"):(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.5?t("अच्छा प्रयास","Good effort"):t("अभ्यास जारी रखें","Keep practicing")}</span></div>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={28}/></div><h2>{t("आपका पहला टेस्ट इंतज़ार कर रहा है","Your first test is waiting")}</h2><p>{t("टेस्ट पूरा करने के बाद आपका स्कोर और विश्लेषण यहाँ दिखाई देगा।","Complete a mock test to see your score and analysis here.")}</p><button className="primary-button" disabled={!availableQuestionCount} onClick={startTest}>{t("पहला टेस्ट शुरू करें","Start your first test")}<ArrowRight size={17}/></button></div>}</div>}
+        {view === "history" && <div className="content">{storageMessage && <div className="bottom-note"><div className="note-icon"><Info size={18}/></div><div><b>{t("डेटा सेव स्थिति","Storage status")}</b><p>{storageMessage}</p></div></div>}<div className="eyebrow"><span className="eyebrow-line"/> {t("आपकी प्रगति","YOUR JOURNEY")}</div><h1>{t("आपके रिज़ल्ट","Your results")}</h1><p className="intro">{t("आपके हाल के मॉक टेस्ट और प्रगति यहाँ दिखाई देंगे।","Your recent mock test attempts and progress appear here.")}</p>{history.length ? <div className="history-list">{history.map((h,i)=><button type="button" className="history-item" key={h.id || h.created_at || i} onClick={() => openHistoricalResult(h)} aria-label={t("इस रिज़ल्ट का Answer Review खोलें","Open answer review for this result")}><span className="history-icon"><Award size={21}/></span><span className="history-main"><b>{h.test_name || t("क्विक मॉक टेस्ट","Quick mock test")}</b><span>{t("प्रयास","Attempt")} {history.length-i} · {h.accuracy}% {t("सटीकता","accuracy")}</span></span><strong>{h.score}/{Number(h.total_questions || 10) * Number(h.marks_per_question || 1)}</strong><span className="history-grade">{(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.8?t("बहुत अच्छा","Great"):(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.5?t("अच्छा प्रयास","Good effort"):t("अभ्यास जारी रखें","Keep practicing")}</span><span className="history-open">{t("रिव्यू खोलें","Review")} <ArrowRight size={14}/></span></button>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={28}/></div><h2>{t("आपका पहला टेस्ट इंतज़ार कर रहा है","Your first test is waiting")}</h2><p>{t("टेस्ट पूरा करने के बाद आपका स्कोर और विश्लेषण यहाँ दिखाई देगा।","Complete a mock test to see your score and analysis here.")}</p><button className="primary-button" disabled={!availableQuestionCount} onClick={startTest}>{t("पहला टेस्ट शुरू करें","Start your first test")}<ArrowRight size={17}/></button></div>}</div>}
 
         {view === "settings" && <div className="content settings-content">
           <div className="settings-hero"><div><div className="eyebrow"><span className="eyebrow-line"/> {t("आपका कंट्रोल सेंटर","YOUR CONTROL CENTER")}</div><h1>{t("वेबसाइट सेटिंग्स","Website settings")}</h1><p className="intro">{t("पूरी वेबसाइट की भाषा, थीम और device security यहाँ नियंत्रित करें।","Control the website language, theme and device security here.")}</p></div><div className="settings-orb"><Settings size={34}/><span>{user ? t("सिंक चालू","SYNCED") : t("अतिथि","GUEST")}</span></div></div>
