@@ -2,9 +2,9 @@ name: ExamPrep CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/historical-result-answer-review]
   pull_request:
-    branches: [main]
+    branches: [main, verify/ai-exam-agent-engine]
 
 jobs:
   verify:
