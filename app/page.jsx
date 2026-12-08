@@ -1929,7 +1929,7 @@ export default function HomePage() {
         const selectedDisplayed = originalOrder.indexOf(Number(selectedOriginal));
         if (selectedDisplayed >= 0) displayedAnswers[id] = selectedDisplayed;
       }
-      const correctOriginal = Number(question.answer_index);
+      const correctOriginal = question.answer_index === null || question.answer_index === undefined ? NaN : Number(question.answer_index);
       const correctDisplayed = Number.isInteger(correctOriginal) ? originalOrder.indexOf(correctOriginal) : undefined;
       displayedReview[id] = {
         id,
@@ -2026,7 +2026,7 @@ export default function HomePage() {
           question_en: item.en || item.hi || "",
           options: Array.isArray(item.options) ? item.options.map(option => String(option)) : [],
           option_order: optionOrders[String(item.id)] || [0, 1, 2, 3],
-          answer_index: Number.isInteger(Number(originalReview.answer)) ? Number(originalReview.answer) : null,
+          answer_index: originalReview.answer !== null && originalReview.answer !== undefined && Number.isInteger(Number(originalReview.answer)) ? Number(originalReview.answer) : null,
           explanation_hi: String(originalReview.explanation_hi || originalReview.explanation || ""),
           explanation_en: String(originalReview.explanation_en || originalReview.explanation || ""),
           subject: item.subject || "General",
