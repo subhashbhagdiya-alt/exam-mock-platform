@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWeeklyEvidence, dedupeGeneratedQuestions, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
 import { classifyWorkerFailure, resetWorkerRetryCount, MAX_TRANSIENT_PROVIDER_RETRIES } from "../../../../lib/background-task-retry.mjs";
 import { callAiJson, getAiConfig, missingAiKeyMessage } from "../../../../lib/ai-provider.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -121,19 +122,67 @@ async function stageWeeklyExamQuestions(task, db, context, analysis, pool) {
     prediction_score: 0.5,
     verified: false,
     active: false,
-    source_name: "ExamPrep weekly AI pattern batch (awaiting human approval)",
+    source_name: "ExamPrep AI quality gate | awaiting review decision",
     source_url: null,
     fingerprint: createHash("sha256").update(normalizeQuestionText(q.question_en)).digest("hex")
   }));
   const { data: inserted, error: insertError } = await db.from("question_bank")
     .upsert(records, { onConflict: "exam_id,fingerprint", ignoreDuplicates: true })
-    .select("id,subject,topic,difficulty");
+    .select("id,fingerprint");
   if (insertError) throw insertError;
 
-  const subjects = [...new Set((inserted || []).map((q) => q.subject))].map((name) => ({ name }));
+  const byFingerprint = new Map(pool.map((question) => [
+    createHash("sha256").update(normalizeQuestionText(question.question_en)).digest("hex"),
+    question
+  ]));
+  const insertedRows = inserted || [];
+  const auditRows = insertedRows.map((row) => {
+    const question = byFingerprint.get(row.fingerprint);
+    const quality = question?.quality_review || {};
+    return {
+      question_id: row.id,
+      quality_score: Number.isInteger(quality.score) ? quality.score : 0,
+      auto_publish_eligible: quality.auto_publish === true,
+      reviewer_provider: String(quality.reviewer_provider || "unknown").slice(0, 40),
+      reviewer_model: String(quality.reviewer_model || "unknown").slice(0, 120),
+      gate_version: QUESTION_QUALITY_GATE_VERSION,
+      checks: quality.checks && typeof quality.checks === "object" ? quality.checks : {},
+      review_reason: Array.isArray(quality.failed_checks) && quality.failed_checks.length
+        ? "Failed checks: " + quality.failed_checks.join(", ")
+        : (quality.reasoning || "No blind-verification reasoning supplied.")
+    };
+  });
+
+  // The audit row is written before activation. If audit storage fails, every question stays hidden.
+  if (auditRows.length) {
+    const { error: auditError } = await db.from("question_quality_reviews").insert(auditRows);
+    if (auditError) throw auditError;
+  }
+
+  const autoIds = auditRows.filter((row) => row.auto_publish_eligible).map((row) => row.question_id);
+  let publishedCount = 0;
+  if (autoIds.length) {
+    const { data: published, error: publishError } = await db.from("question_bank")
+      .update({
+        verified: true,
+        active: true,
+        source_name: "ExamPrep AI quality gate " + QUESTION_QUALITY_GATE_VERSION + " | blind-verified practice"
+      })
+      .in("id", autoIds)
+      .eq("active", false)
+      .eq("verified", false)
+      .select("id");
+    if (publishError) throw publishError;
+    publishedCount = (published || []).length;
+  }
+
+  const subjects = [...new Set(insertedRows.map((row) => byFingerprint.get(row.fingerprint)?.subject).filter(Boolean))]
+    .map((name) => ({ name }));
   const generatedTopics = {};
   const generatedDifficulties = { easy: 0, medium: 0, hard: 0 };
-  for (const q of inserted || []) {
+  for (const row of insertedRows) {
+    const q = byFingerprint.get(row.fingerprint);
+    if (!q) continue;
     const key = q.subject + " — " + (q.topic || "Unclassified");
     generatedTopics[key] = (generatedTopics[key] || 0) + 1;
     if (Object.hasOwn(generatedDifficulties, q.difficulty)) generatedDifficulties[q.difficulty] += 1;
@@ -154,6 +203,7 @@ async function stageWeeklyExamQuestions(task, db, context, analysis, pool) {
     trend_summary: trendSummary
   });
 
+  const pendingCount = Math.max(0, insertedRows.length - publishedCount);
   return {
     deferred: false,
     blocked: false,
@@ -164,11 +214,12 @@ async function stageWeeklyExamQuestions(task, db, context, analysis, pool) {
     analysis_summary: analysis.trend_summary,
     confidence_notes: analysis.confidence_notes || "Not supplied",
     actual_past_paper_evidence_count: context.historicalEvidence.length,
-    approved_for_human_review: (inserted || []).length,
-    note: "Staged as inactive and unverified after separate small-batch review, bilingual schema checks, and deduplication. A human must approve the questions before they enter the live bank; no AI-generated question was auto-published."
+    auto_published: publishedCount,
+    awaiting_human_review: pendingCount,
+    quality_gate_version: QUESTION_QUALITY_GATE_VERSION,
+    note: "Only questions passing the blind answer check, 95+ confidence, bilingual/ambiguity checks, stable-fact check, and approved subject allowlist were auto-published. All others remain inactive and unverified. Curated practice is not PYQ."
   };
 }
-
 async function runWeeklyExamAnalysis(task, db) {
   const ai = aiForThisRun();
   if (!ai) return { blocked: true, reason: missingAiKeyMessage() + " Weekly analysis and question generation did not run." };
@@ -257,7 +308,24 @@ async function runWeeklyExamAnalysis(task, db) {
       existingEnglish.concat(reviewedDraft.map((q) => q.question_en)),
       existingHindi.concat(reviewedDraft.map((q) => q.question_hi))
     );
-    const pool = dedupeGeneratedQuestions(reviewedDraft.concat(uniqueBatch), existingEnglish, existingHindi).slice(0, target);
+
+    // Second pass is blind: the verifier receives no answer_index or explanation.
+    // Missing/malformed review records are retained as human-review candidates, never auto-published.
+    const blindPrompt = buildBlindVerificationPrompt(context.exam.name, uniqueBatch);
+    const blindResult = await callModel(ai, blindPrompt, 5000);
+    const blindReviews = Array.isArray(blindResult.reviews) ? blindResult.reviews : [];
+    const qualityTaggedBatch = uniqueBatch.map((question, index) => {
+      const blind = blindReviews.find((item) => Number(item?.question_index) === index) || null;
+      return {
+        ...question,
+        quality_review: {
+          ...evaluateQuestionQuality(question, blind),
+          reviewer_provider: ai.provider,
+          reviewer_model: ai.model
+        }
+      };
+    });
+    const pool = dedupeGeneratedQuestions(reviewedDraft.concat(qualityTaggedBatch), existingEnglish, existingHindi).slice(0, target);
 
     if (pool.length >= target) return stageWeeklyExamQuestions(task, db, context, savedAnalysis, pool);
     if (remainder.length) {
