@@ -1,4 +1,5 @@
 name: Background Manager Worker
+# Worker-route/config changes may trigger one follow-up queue drain.
 
 on:
   push:
