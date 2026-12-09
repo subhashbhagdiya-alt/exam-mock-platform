@@ -220,6 +220,139 @@ async function stageWeeklyExamQuestions(task, db, context, analysis, pool) {
     note: "Only questions passing the blind answer check, 95+ confidence, bilingual/ambiguity checks, stable-fact check, and approved subject allowlist were auto-published. All others remain inactive and unverified. Curated practice is not PYQ."
   };
 }
+
+async function runExistingDraftQualityReview(task, db) {
+  const ai = aiForThisRun();
+  if (!ai) return { blocked: true, reason: missingAiKeyMessage() + " Existing draft questions were not changed." };
+
+  const sourceName = typeof task.payload?.source_name === "string" ? task.payload.source_name.trim() : "";
+  if (!sourceName || sourceName.length > 300) {
+    return { blocked: true, reason: "A precise source_name is required to select the draft batch safely." };
+  }
+
+  let query = db.from("question_bank")
+    .select("id,exam_id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,source_type,source_name")
+    .eq("source_name", sourceName)
+    .eq("active", false)
+    .eq("verified", false)
+    .order("created_at", { ascending: true })
+    .limit(500);
+  const examIds = Array.isArray(task.payload?.exam_ids)
+    ? task.payload.exam_ids.filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)).slice(0, 20)
+    : [];
+  if (examIds.length) query = query.in("exam_id", examIds);
+  const { data: candidates, error: candidateError } = await query;
+  if (candidateError) throw candidateError;
+  if (!candidates?.length) {
+    return {
+      deferred: false,
+      reviewed_total: Number(task.result?.reviewed_total || 0),
+      auto_published_total: Number(task.result?.auto_published_total || 0),
+      awaiting_human_review_total: Number(task.result?.awaiting_human_review_total || 0),
+      remaining: 0,
+      note: "No matching inactive draft questions remain."
+    };
+  }
+
+  const candidateIds = candidates.map((question) => question.id);
+  const { data: existingAudits, error: auditLookupError } = await db.from("question_quality_reviews")
+    .select("question_id,auto_publish_eligible")
+    .in("question_id", candidateIds);
+  if (auditLookupError) throw auditLookupError;
+
+  // Retry activation if an earlier worker run saved the audit but failed during the publish update.
+  const eligibleIds = (existingAudits || []).filter((row) => row.auto_publish_eligible).map((row) => row.question_id);
+  if (eligibleIds.length) {
+    const { error: retryPublishError } = await db.from("question_bank")
+      .update({
+        active: true,
+        verified: true,
+        source_name: "ExamPrep AI quality gate " + QUESTION_QUALITY_GATE_VERSION + " | blind-verified practice"
+      })
+      .in("id", eligibleIds)
+      .eq("active", false)
+      .eq("verified", false);
+    if (retryPublishError) throw retryPublishError;
+  }
+
+  const auditedIds = new Set((existingAudits || []).map((row) => row.question_id));
+  const pending = candidates.filter((question) => !auditedIds.has(question.id));
+  if (!pending.length) {
+    return {
+      deferred: false,
+      reviewed_total: Number(task.result?.reviewed_total || 0),
+      auto_published_total: Number(task.result?.auto_published_total || 0),
+      awaiting_human_review_total: Number(task.result?.awaiting_human_review_total || 0),
+      remaining: 0,
+      note: "All matching drafts already have a quality decision; eligible rows were re-checked for activation."
+    };
+  }
+
+  const batch = pending.slice(0, 5);
+  const blindPrompt = buildBlindVerificationPrompt(
+    task.payload?.exam_name || "ExamPrep practice",
+    batch
+  );
+  const blindResult = await callModel(ai, blindPrompt, 5000);
+  const blindReviews = Array.isArray(blindResult.reviews) ? blindResult.reviews : [];
+  const evaluated = batch.map((question, index) => ({
+    question,
+    quality: {
+      ...evaluateQuestionQuality(
+        question,
+        blindReviews.find((item) => Number(item?.question_index) === index) || null
+      ),
+      reviewer_provider: ai.provider,
+      reviewer_model: ai.model
+    }
+  }));
+
+  const auditRows = evaluated.map(({ question, quality }) => ({
+    question_id: question.id,
+    quality_score: quality.score,
+    auto_publish_eligible: quality.auto_publish,
+    reviewer_provider: String(quality.reviewer_provider || "unknown").slice(0, 40),
+    reviewer_model: String(quality.reviewer_model || "unknown").slice(0, 120),
+    gate_version: QUESTION_QUALITY_GATE_VERSION,
+    checks: quality.checks,
+    review_reason: quality.failed_checks.length
+      ? "Failed checks: " + quality.failed_checks.join(", ")
+      : quality.reasoning || "Blind second-pass answer matched."
+  }));
+  const { error: auditInsertError } = await db.from("question_quality_reviews").insert(auditRows);
+  if (auditInsertError) throw auditInsertError;
+
+  const publishIds = auditRows.filter((row) => row.auto_publish_eligible).map((row) => row.question_id);
+  if (publishIds.length) {
+    const { error: publishError } = await db.from("question_bank")
+      .update({
+        active: true,
+        verified: true,
+        source_name: "ExamPrep AI quality gate " + QUESTION_QUALITY_GATE_VERSION + " | blind-verified practice"
+      })
+      .in("id", publishIds)
+      .eq("active", false)
+      .eq("verified", false);
+    if (publishError) throw publishError;
+  }
+
+  const autoCount = publishIds.length;
+  const humanCount = batch.length - autoCount;
+  const remaining = Math.max(0, pending.length - batch.length);
+  return {
+    deferred: remaining > 0,
+    reviewed_total: Number(task.result?.reviewed_total || 0) + batch.length,
+    auto_published_total: Number(task.result?.auto_published_total || 0) + autoCount,
+    awaiting_human_review_total: Number(task.result?.awaiting_human_review_total || 0) + humanCount,
+    batch_reviewed: batch.length,
+    batch_auto_published: autoCount,
+    batch_awaiting_human_review: humanCount,
+    remaining,
+    quality_gate_version: QUESTION_QUALITY_GATE_VERSION,
+    note: "Existing draft batch checked with blind second-pass solving. High-confidence reasoning/math items may publish; all other items remain inactive for human review. Curated practice is not PYQ."
+  };
+}
+
 async function runWeeklyExamAnalysis(task, db) {
   const ai = aiForThisRun();
   if (!ai) return { blocked: true, reason: missingAiKeyMessage() + " Weekly analysis and question generation did not run." };
@@ -413,6 +546,7 @@ export async function GET(request) {
     let result;
     if (task.task_type === "question_bank_expansion") result = await generateCandidates(task, db);
     else if (task.task_type === "weekly_exam_analysis") result = await runWeeklyExamAnalysis(task, db);
+    else if (task.task_type === "question_quality_review") result = await runExistingDraftQualityReview(task, db);
     else if (task.task_type === "source_review") result = { note: "Source review task staged. Official source changes require verification before publication.", payload: task.payload };
     else if (task.task_type === "source_health") result = { note: "Source health alert recorded for follow-up.", payload: task.payload };
     else if (task.task_type === "security_review") {
