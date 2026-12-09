@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.question_quality_reviews (
 ALTER TABLE public.question_quality_reviews ENABLE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE public.question_quality_reviews FROM PUBLIC, anon, authenticated;
 
-CREATE INDEX IF NOT EXISTS question_quality_reviews_auto_published_idx
+CREATE INDEX IF NOT EXISTS question_quality_reviews_auto_publish_eligible_idx
   ON public.question_quality_reviews (auto_publish_eligible, created_at DESC);
 
 COMMENT ON TABLE public.question_quality_reviews IS
