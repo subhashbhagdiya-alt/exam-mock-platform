@@ -5,7 +5,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS public.question_quality_reviews (
   question_id uuid PRIMARY KEY REFERENCES public.question_bank(id) ON DELETE CASCADE,
   quality_score smallint NOT NULL CHECK (quality_score BETWEEN 0 AND 100),
-  auto_published boolean NOT NULL DEFAULT false,
+  auto_publish_eligible boolean NOT NULL DEFAULT false,
   reviewer_provider text NOT NULL,
   reviewer_model text NOT NULL,
   gate_version text NOT NULL,
@@ -18,7 +18,7 @@ ALTER TABLE public.question_quality_reviews ENABLE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE public.question_quality_reviews FROM PUBLIC, anon, authenticated;
 
 CREATE INDEX IF NOT EXISTS question_quality_reviews_auto_published_idx
-  ON public.question_quality_reviews (auto_published, created_at DESC);
+  ON public.question_quality_reviews (auto_publish_eligible, created_at DESC);
 
 COMMENT ON TABLE public.question_quality_reviews IS
   'Server-only audit trail for AI blind verification. Auto-published questions must have a passing audit row.';
