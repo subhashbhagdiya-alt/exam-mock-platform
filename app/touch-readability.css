@@ -1,0 +1,44 @@
+/* Touch readability and contrast. Safe to remove: delete the import in layout.jsx to restore the old look.
+
+   1. Form fields are 16px on touch screens. iOS Safari zooms the whole page when a field with a smaller
+      font gets focus (login email / mobile, the exam search and notes were 13-15px) and it stays zoomed in.
+   2. Phone CBT screen (800px and narrower): the smallest labels (9-11px) are raised by 1px and the answer
+      options go from 13px to 14px, which helps Devanagari text most. Spacing, tap targets and layout are
+      unchanged.
+   3. Muted-text token --site-subtle did not reach WCAG AA (4.5:1). Light theme: 3.75-4.22:1 -> 4.94-5.56:1.
+      Dark theme on the raised surface: 4.41:1 -> 5.23:1. Main text and accent colours are untouched.
+
+   Loaded last in layout.jsx so it wins over earlier files without changing them. */
+
+@media (hover: none) and (pointer: coarse) {
+  html body .shell.shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="color"]),
+  html body .shell.shell select,
+  html body .shell.shell textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 800px) {
+  html body .shell.shell .test-content .option { font-size: 14px !important; }
+  html body .shell.shell .test-content .option-letter { font-size: 12px !important; }
+  html body .shell.shell .test-content .question-controls button { font-size: 11px !important; }
+  html body .shell.shell .test-content .question-number,
+  html body .shell.shell .test-content .subject-chip,
+  html body .shell.shell .test-content .topic-chip,
+  html body .shell.shell .test-content .source-chip,
+  html body .shell.shell .test-content .live-test-badge,
+  html body .shell.shell .test-content .quick-test-meta > span { font-size: 11px !important; }
+  html body .shell.shell .test-content .question-hint,
+  html body .shell.shell .test-content .test-title-row .intro { font-size: 12px !important; }
+  html body .shell.shell .test-content .test-progress > div:first-child,
+  html body .shell.shell .test-content .question-nav > p,
+  html body .shell.shell .test-content .number-cell { font-size: 11px !important; }
+  html body .shell.shell .test-content .timer-card small,
+  html body .shell.shell .test-content .legend { font-size: 10px !important; }
+  html body .shell.shell .test-content .question-language-switch button { font-size: 12px !important; }
+  html body .shell.shell .test-content .question-language-switch > span { font-size: 11px !important; }
+}
+
+/* Same specificity as design-system-v1.css, loaded later, so these win. */
+.shell { --site-subtle: #8490aa; }
+.shell.theme-light { --site-subtle: #5f6880; }
