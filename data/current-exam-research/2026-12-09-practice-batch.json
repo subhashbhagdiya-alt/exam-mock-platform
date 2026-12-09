@@ -855,6 +855,26 @@
       "difficulty": "easy",
       "source_type": "curated",
       "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-040",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Atmosphere",
+      "question_hi": "पृथ्वी के वायुमंडल में सबसे अधिक मात्रा में कौन-सी गैस पाई जाती है?",
+      "question_en": "Which gas is present in the largest proportion in Earth's atmosphere?",
+      "options": [
+        "ऑक्सीजन / Oxygen",
+        "नाइट्रोजन / Nitrogen",
+        "कार्बन डाइऑक्साइड / Carbon dioxide",
+        "आर्गन / Argon"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "वायुमंडल में लगभग 78% नाइट्रोजन होती है।",
+      "explanation_en": "Nitrogen makes up about 78% of Earth's atmosphere.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
     }
   ]
 }
