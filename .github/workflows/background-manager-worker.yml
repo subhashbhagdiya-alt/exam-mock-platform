@@ -1,5 +1,5 @@
 name: Background Manager Worker
-# Worker-route/config changes may trigger one follow-up queue drain.
+# Worker-route/config changes may trigger a follow-up queue drain; keep urgent review batches moving.
 
 on:
   push:
