@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
+
+const question = {
+  subject: "Reasoning",
+  topic: "Number series",
+  question_hi: "श्रृंखला में अगली संख्या क्या है: 2, 4, 8, 16, ?",
+  question_en: "What is the next number in the series: 2, 4, 8, 16, ?",
+  options: ["24", "30", "32", "34"],
+  answer_index: 2,
+  explanation_hi: "हर संख्या पिछली संख्या की दोगुनी है, इसलिए अगली संख्या 32 है।",
+  explanation_en: "Each number doubles, so the next number is 32.",
+  difficulty: "easy",
+};
+const passingReview = {
+  solved_answer_index: 2, confidence: 99, translation_agrees: true,
+  ambiguous: false, stable_fact: true, reasoning: "Each term doubles.",
+};
+
+const pass = evaluateQuestionQuality(question, passingReview);
+assert.equal(pass.score, 100);
+assert.equal(pass.auto_publish, true);
+assert.equal(pass.review_status, "auto_approved");
+assert.equal(AUTO_PUBLISH_SCORE, 95);
+
+const wrongAnswer = evaluateQuestionQuality(question, { ...passingReview, solved_answer_index: 1 });
+assert.equal(wrongAnswer.auto_publish, false);
+assert.equal(wrongAnswer.checks.blind_answer_agrees, false);
+
+const lowConfidence = evaluateQuestionQuality(question, { ...passingReview, confidence: 94 });
+assert.equal(lowConfidence.auto_publish, false);
+assert.equal(lowConfidence.score, 80);
+
+const ambiguous = evaluateQuestionQuality(question, { ...passingReview, ambiguous: true });
+assert.equal(ambiguous.auto_publish, false);
+
+const currentAffairs = evaluateQuestionQuality({ ...question, subject: "General Awareness" }, passingReview);
+assert.equal(currentAffairs.auto_publish, false, "GK stays in human review even when the model is confident.");
+
+const missingHindi = evaluateQuestionQuality({ ...question, question_hi: "What is next?" }, passingReview);
+assert.equal(missingHindi.auto_publish, false, "Hindi text must contain Devanagari script.");
+
+const missingReview = evaluateQuestionQuality(question, null);
+assert.equal(missingReview.auto_publish, false);
+assert.equal(missingReview.score, 25);
+
+const prompt = buildBlindVerificationPrompt("SSC CHSL", [question]);
+assert.match(prompt, /NO answer key/);
+assert.match(prompt, /NO explanation/);
+assert.doesNotMatch(prompt, /"answer_index"/);
+assert.doesNotMatch(prompt, /"explanation_hi"/);
+
+console.log("AI question quality gate tests passed.");
