@@ -1,0 +1,880 @@
+{
+  "generated_for": "ExamPrep",
+  "research_date": "2026-12-09",
+  "policy": "These are newly authored curated practice questions inspired by publicly reported topic trends. They are NOT verbatim recalled questions, PYQs, or official questions. Human factual review is required before importing or publishing.",
+  "exams": {
+    "IBPS RRB Office Assistant Prelims 2026": {
+      "exam_window": [
+        "2026-12-06",
+        "2026-12-12",
+        "2026-12-13"
+      ],
+      "completed_shifts": [
+        "2026-12-06 Shift 1",
+        "2026-12-06 Shift 2",
+        "2026-12-06 Shift 3",
+        "2026-12-06 Shift 4"
+      ],
+      "reported_level": "Easy across four shifts; public candidate-feedback estimate, not official.",
+      "pattern": "80 questions in 45 minutes: Reasoning 40, Numerical Ability 40; 0.25 negative marking.",
+      "trend_topics": [
+        "Puzzles and seating arrangements (~18 questions in reports)",
+        "Simplification (12–15)",
+        "Table/Bar/Line DI (two sets, ~10)",
+        "Series",
+        "Syllogism",
+        "Inequality",
+        "Blood relation",
+        "Arithmetic"
+      ],
+      "good_attempts_estimate": "64–75/80; coaching/candidate-feedback estimate only.",
+      "sources": [
+        "https://www.a2zprep.in/exam-analysis/ibps-rrb-office-assistant-prelims-2026/",
+        "https://www.oliveboard.in/blog/ibps-rrb-clerk-prelims-exam-analysis/"
+      ]
+    },
+    "SSC CHSL Tier-I 2026": {
+      "exam_window": [
+        "2026-12-03",
+        "2026-12-31"
+      ],
+      "reported_shifts": [
+        "2026-12-03 Shift 1",
+        "2026-12-03 Shift 2",
+        "2026-12-03 Shift 3",
+        "2026-12-04 Shift 1",
+        "2026-12-04 Shift 2",
+        "2026-12-04 Shift 3",
+        "2026-12-05 Shift 1"
+      ],
+      "upcoming_reported_dates": [
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-23",
+        "2026-12-24",
+        "2026-12-26",
+        "2026-12-28",
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31"
+      ],
+      "pattern": "100 questions, 200 marks; English, General Intelligence, Quantitative Aptitude and General Awareness, 25 each; 0.50 negative marking.",
+      "reported_trends": [
+        "Overall Easy to Moderate in early reported shifts",
+        "Reasoning: coding-decoding, seating arrangement and statement-based sets reported as lengthy/tricky"
+      ],
+      "sources": [
+        "https://www.a2zprep.in/exam-analysis/ssc-chsl-tier-1-2026/",
+        "https://www.ssc.gov.in/"
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "dec2026-rrb-001",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Number series",
+      "question_hi": "श्रृंखला में अगली संख्या क्या होगी: 3, 8, 15, 24, 35, ?",
+      "question_en": "What is the next number: 3, 8, 15, 24, 35, ?",
+      "options": [
+        "40",
+        "46",
+        "48",
+        "50"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "अंतर 5, 7, 9, 11 हैं; अगला अंतर 13 होगा। 35 + 13 = 48।",
+      "explanation_en": "The differences are 5, 7, 9, 11; next is 13. 35 + 13 = 48.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-002",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Letter series",
+      "question_hi": "श्रृंखला पूरी करें: A, C, F, J, O, ?",
+      "question_en": "Complete the series: A, C, F, J, O, ?",
+      "options": [
+        "T",
+        "U",
+        "V",
+        "W"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "अक्षरों के बीच अंतर +2, +3, +4, +5 है; अगला +6 होगा। O के बाद U।",
+      "explanation_en": "Letter gaps are +2, +3, +4, +5; next is +6. O + 6 = U.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-003",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Coding-decoding",
+      "question_hi": "यदि CAT को DBU लिखा जाता है, तो DOG को कैसे लिखेंगे?",
+      "question_en": "If CAT is coded as DBU, how will DOG be coded?",
+      "options": [
+        "EPH",
+        "EPI",
+        "FPH",
+        "DPH"
+      ],
+      "answer_index": 0,
+      "explanation_hi": "हर अक्षर को अगले अक्षर से बदला गया है: D→E, O→P, G→H।",
+      "explanation_en": "Each letter is replaced by the next alphabet: D→E, O→P, G→H.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-004",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Syllogism",
+      "question_hi": "कथन: सभी गुलाब फूल हैं। कुछ फूल लाल हैं। निष्कर्ष: I. कुछ गुलाब लाल हैं। II. सभी गुलाब फूल हैं। कौन-सा सही है?",
+      "question_en": "Statements: All roses are flowers. Some flowers are red. Conclusions: I. Some roses are red. II. All roses are flowers. Which follows?",
+      "options": [
+        "केवल I / Only I",
+        "केवल II / Only II",
+        "दोनों / Both",
+        "कोई नहीं / Neither"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "निष्कर्ष I निश्चित नहीं है; निष्कर्ष II कथन का सीधा रूप है।",
+      "explanation_en": "Conclusion I is not definite; conclusion II directly follows from the statement.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-005",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Blood relation",
+      "question_hi": "A, B की बहन है। B, C का पिता है। A का C से क्या संबंध है?",
+      "question_en": "A is the sister of B. B is the father of C. How is A related to C?",
+      "options": [
+        "माता / Mother",
+        "बुआ / Paternal aunt",
+        "बहन / Sister",
+        "दादी / Grandmother"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "B, C का पिता है और A, B की बहन है; इसलिए A, C की बुआ है।",
+      "explanation_en": "B is C's father and A is B's sister; therefore A is C's paternal aunt.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-006",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Direction sense",
+      "question_hi": "एक व्यक्ति 5 किमी उत्तर, फिर 3 किमी पूर्व और फिर 5 किमी दक्षिण जाता है। वह प्रारंभिक स्थान से किस दिशा में है?",
+      "question_en": "A person walks 5 km north, then 3 km east, then 5 km south. In which direction is the person from the start?",
+      "options": [
+        "उत्तर / North",
+        "दक्षिण / South",
+        "पूर्व / East",
+        "पश्चिम / West"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "उत्तर और दक्षिण की दूरी बराबर होने से वे कट जाती हैं; व्यक्ति 3 किमी पूर्व में है।",
+      "explanation_en": "The north and south movements cancel; the person is 3 km east of the start.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-007",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Inequality",
+      "question_hi": "यदि P > Q ≥ R = S < T, तो निम्न में से कौन-सा निश्चित रूप से सही है?",
+      "question_en": "If P > Q ≥ R = S < T, which statement is definitely true?",
+      "options": [
+        "P > R",
+        "T > Q",
+        "P = T",
+        "Q < S"
+      ],
+      "answer_index": 0,
+      "explanation_hi": "P > Q और Q ≥ R से P > R निश्चित है।",
+      "explanation_en": "Since P > Q and Q ≥ R, P > R must be true.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-008",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Odd one out",
+      "question_hi": "अलग संख्या चुनें: 16, 25, 36, 49, 63",
+      "question_en": "Choose the odd number: 16, 25, 36, 49, 63",
+      "options": [
+        "16",
+        "25",
+        "49",
+        "63"
+      ],
+      "answer_index": 3,
+      "explanation_hi": "16, 25, 36 और 49 पूर्ण वर्ग हैं; 63 पूर्ण वर्ग नहीं है।",
+      "explanation_en": "16, 25, 36 and 49 are perfect squares; 63 is not.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-009",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Ranking",
+      "question_hi": "रवि ऊपर से 12वें और नीचे से 19वें स्थान पर है। कुल कितने व्यक्ति हैं?",
+      "question_en": "Ravi is 12th from the top and 19th from the bottom. How many people are there?",
+      "options": [
+        "29",
+        "30",
+        "31",
+        "32"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "कुल = 12 + 19 − 1 = 30।",
+      "explanation_en": "Total = 12 + 19 − 1 = 30.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-010",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Reasoning",
+      "topic": "Word formation",
+      "question_hi": "'TRIANGLE' के अक्षरों से कौन-सा शब्द नहीं बनाया जा सकता?",
+      "question_en": "Which word cannot be formed from the letters of TRIANGLE?",
+      "options": [
+        "GIANT",
+        "TRAIN",
+        "GREEN",
+        "ANGLE"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "TRIANGLE में E केवल एक बार है, जबकि GREEN में E दो बार चाहिए।",
+      "explanation_en": "TRIANGLE has only one E, while GREEN requires two Es.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-011",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Simplification",
+      "question_hi": "240 का 25% + 160 का 15% कितना है?",
+      "question_en": "What is 25% of 240 plus 15% of 160?",
+      "options": [
+        "72",
+        "80",
+        "84",
+        "96"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "240 का 25% = 60 और 160 का 15% = 24; कुल 84।",
+      "explanation_en": "25% of 240 = 60 and 15% of 160 = 24; total = 84.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-012",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Simplification",
+      "question_hi": "(48 ÷ 6) × 7 + 12 का मान ज्ञात करें।",
+      "question_en": "Evaluate (48 ÷ 6) × 7 + 12.",
+      "options": [
+        "56",
+        "64",
+        "68",
+        "72"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "48 ÷ 6 = 8; 8 × 7 + 12 = 68।",
+      "explanation_en": "48 ÷ 6 = 8; 8 × 7 + 12 = 68.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-013",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Ratio",
+      "question_hi": "दो संख्याओं का अनुपात 3:5 है और उनका योग 64 है। छोटी संख्या क्या है?",
+      "question_en": "Two numbers are in the ratio 3:5 and their sum is 64. Find the smaller number.",
+      "options": [
+        "20",
+        "24",
+        "32",
+        "40"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "कुल भाग 8; एक भाग 64 ÷ 8 = 8। छोटी संख्या 3 × 8 = 24।",
+      "explanation_en": "Total parts = 8; one part = 64 ÷ 8 = 8. Smaller number = 3 × 8 = 24.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-014",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Profit and loss",
+      "question_hi": "एक वस्तु ₹800 में खरीदकर ₹920 में बेची गई। लाभ प्रतिशत कितना है?",
+      "question_en": "An article bought for ₹800 is sold for ₹920. Find the profit percentage.",
+      "options": [
+        "10%",
+        "12%",
+        "15%",
+        "20%"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "लाभ ₹120 है। लाभ प्रतिशत = 120/800 × 100 = 15%।",
+      "explanation_en": "Profit = ₹120. Profit percentage = 120/800 × 100 = 15%.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-015",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Average",
+      "question_hi": "5 संख्याओं का औसत 18 है। यदि चार संख्याओं का योग 68 है, तो पाँचवीं संख्या क्या है?",
+      "question_en": "The average of 5 numbers is 18. If the sum of four numbers is 68, find the fifth number.",
+      "options": [
+        "18",
+        "20",
+        "22",
+        "24"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "कुल योग 5 × 18 = 90; पाँचवीं संख्या 90 − 68 = 22।",
+      "explanation_en": "Total = 5 × 18 = 90; fifth number = 90 − 68 = 22.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-016",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Simple interest",
+      "question_hi": "₹2,000 पर 5% वार्षिक दर से 2 वर्ष का साधारण ब्याज कितना होगा?",
+      "question_en": "Find the simple interest on ₹2,000 at 5% per annum for 2 years.",
+      "options": [
+        "₹100",
+        "₹150",
+        "₹200",
+        "₹250"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "SI = P × R × T / 100 = 2000 × 5 × 2 / 100 = ₹200।",
+      "explanation_en": "SI = P × R × T / 100 = 2000 × 5 × 2 / 100 = ₹200.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-017",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Time and work",
+      "question_hi": "A किसी काम को 10 दिन में और B 15 दिन में करता है। दोनों मिलकर कितने दिन में काम करेंगे?",
+      "question_en": "A can complete a job in 10 days and B in 15 days. How long will they take together?",
+      "options": [
+        "5 दिन / days",
+        "6 दिन / days",
+        "8 दिन / days",
+        "12 दिन / days"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "एक दिन का काम = 1/10 + 1/15 = 1/6; समय 6 दिन।",
+      "explanation_en": "Combined daily work = 1/10 + 1/15 = 1/6; time = 6 days.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-018",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Speed and distance",
+      "question_hi": "60 किमी/घंटा की गति से 2.5 घंटे में कितनी दूरी तय होगी?",
+      "question_en": "What distance is covered at 60 km/h in 2.5 hours?",
+      "options": [
+        "120 किमी / km",
+        "140 किमी / km",
+        "150 किमी / km",
+        "160 किमी / km"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "दूरी = गति × समय = 60 × 2.5 = 150 किमी।",
+      "explanation_en": "Distance = speed × time = 60 × 2.5 = 150 km.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-019",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Data interpretation",
+      "question_hi": "एक दुकान ने सोमवार 20, मंगलवार 25 और बुधवार 35 किताबें बेचीं। तीनों दिनों की औसत बिक्री कितनी है?",
+      "question_en": "A shop sold 20 books on Monday, 25 on Tuesday and 35 on Wednesday. What was the average daily sale?",
+      "options": [
+        "25",
+        "26⅔",
+        "27",
+        "30"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "औसत = (20 + 25 + 35) ÷ 3 = 80/3 = 26⅔।",
+      "explanation_en": "Average = (20 + 25 + 35) ÷ 3 = 80/3 = 26⅔.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-rrb-020",
+      "exam_name": "IBPS RRB Office Assistant",
+      "subject": "Quantitative Aptitude",
+      "topic": "Percentage",
+      "question_hi": "किसी संख्या में 20% वृद्धि करने पर 360 मिलता है। मूल संख्या क्या थी?",
+      "question_en": "A number becomes 360 after a 20% increase. What was the original number?",
+      "options": [
+        "280",
+        "300",
+        "320",
+        "330"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "मूल संख्या × 1.2 = 360; मूल संख्या = 300।",
+      "explanation_en": "Original number × 1.2 = 360; original number = 300.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-021",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Intelligence",
+      "topic": "Analogy",
+      "question_hi": "पुस्तक : पढ़ना :: भोजन : ?",
+      "question_en": "Book : Reading :: Food : ?",
+      "options": [
+        "पकाना / Cooking",
+        "खाना / Eating",
+        "खरीदना / Buying",
+        "परोसना / Serving"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "पुस्तक पढ़ी जाती है और भोजन खाया जाता है।",
+      "explanation_en": "A book is read and food is eaten.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-022",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Intelligence",
+      "topic": "Number series",
+      "question_hi": "अगली संख्या ज्ञात करें: 2, 6, 12, 20, 30, ?",
+      "question_en": "Find the next number: 2, 6, 12, 20, 30, ?",
+      "options": [
+        "40",
+        "42",
+        "44",
+        "46"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "अंतर 4, 6, 8, 10 हैं; अगला अंतर 12 होगा। उत्तर 42।",
+      "explanation_en": "Differences are 4, 6, 8, 10; next is 12. Answer = 42.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-023",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Intelligence",
+      "topic": "Coding-decoding",
+      "question_hi": "यदि PEN को QFO लिखा जाता है, तो MAP को कैसे लिखेंगे?",
+      "question_en": "If PEN is coded as QFO, how will MAP be coded?",
+      "options": [
+        "NBQ",
+        "NBO",
+        "MBQ",
+        "LBQ"
+      ],
+      "answer_index": 0,
+      "explanation_hi": "हर अक्षर के बाद वाला अक्षर लिया गया है: M→N, A→B, P→Q।",
+      "explanation_en": "Each letter is shifted one step forward: M→N, A→B, P→Q.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-024",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Intelligence",
+      "topic": "Direction sense",
+      "question_hi": "सीमा 4 किमी पश्चिम और फिर 3 किमी उत्तर जाती है। प्रारंभिक स्थान से उसकी सीधी दूरी कितनी है?",
+      "question_en": "Seema walks 4 km west and then 3 km north. What is her straight-line distance from the starting point?",
+      "options": [
+        "5 किमी / km",
+        "6 किमी / km",
+        "7 किमी / km",
+        "8 किमी / km"
+      ],
+      "answer_index": 0,
+      "explanation_hi": "3-4-5 समकोण त्रिभुज के अनुसार दूरी 5 किमी है।",
+      "explanation_en": "By the 3-4-5 right triangle, the distance is 5 km.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-025",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Intelligence",
+      "topic": "Classification",
+      "question_hi": "अलग चुनें: वर्ग, त्रिभुज, वृत्त, घन",
+      "question_en": "Choose the odd one: Square, Triangle, Circle, Cube.",
+      "options": [
+        "वर्ग / Square",
+        "त्रिभुज / Triangle",
+        "वृत्त / Circle",
+        "घन / Cube"
+      ],
+      "answer_index": 3,
+      "explanation_hi": "पहले तीन 2D आकृतियाँ हैं; घन 3D आकृति है।",
+      "explanation_en": "The first three are 2D shapes; a cube is 3D.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-026",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "Quantitative Aptitude",
+      "topic": "Percentage",
+      "question_hi": "₹500 की वस्तु पर 10% छूट के बाद विक्रय मूल्य कितना होगा?",
+      "question_en": "What is the selling price of an item marked ₹500 after a 10% discount?",
+      "options": [
+        "₹400",
+        "₹425",
+        "₹450",
+        "₹475"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "छूट ₹50 है; विक्रय मूल्य ₹500 − ₹50 = ₹450।",
+      "explanation_en": "Discount = ₹50; selling price = ₹500 − ₹50 = ₹450.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-027",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "Quantitative Aptitude",
+      "topic": "Ratio",
+      "question_hi": "यदि A:B = 4:7 और A = 28 है, तो B कितना है?",
+      "question_en": "If A:B = 4:7 and A = 28, find B.",
+      "options": [
+        "42",
+        "49",
+        "56",
+        "63"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "4 भाग = 28, इसलिए 1 भाग = 7 और B = 7 × 7 = 49।",
+      "explanation_en": "4 parts = 28, so 1 part = 7 and B = 7 × 7 = 49.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-028",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "Quantitative Aptitude",
+      "topic": "Average",
+      "question_hi": "10, 15, 20, 25 और 30 का औसत क्या है?",
+      "question_en": "What is the average of 10, 15, 20, 25 and 30?",
+      "options": [
+        "18",
+        "20",
+        "22",
+        "25"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "योग 100 है; 100 ÷ 5 = 20।",
+      "explanation_en": "The sum is 100; 100 ÷ 5 = 20.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-029",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "Quantitative Aptitude",
+      "topic": "Time and distance",
+      "question_hi": "एक ट्रेन 72 किमी/घंटा की गति से 25 सेकंड में कितनी दूरी तय करेगी?",
+      "question_en": "How far will a train travel in 25 seconds at 72 km/h?",
+      "options": [
+        "400 मीटर / m",
+        "450 मीटर / m",
+        "500 मीटर / m",
+        "550 मीटर / m"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "72 किमी/घंटा = 20 मीटर/सेकंड; दूरी = 20 × 25 = 500 मीटर।",
+      "explanation_en": "72 km/h = 20 m/s; distance = 20 × 25 = 500 m.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-030",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "English Language",
+      "topic": "Subject-verb agreement",
+      "question_hi": "Choose the correct sentence.",
+      "question_en": "सही वाक्य चुनें।",
+      "options": [
+        "She go to school daily.",
+        "She goes to school daily.",
+        "She going to school daily.",
+        "She gone to school daily."
+      ],
+      "answer_index": 1,
+      "explanation_hi": "He/She/It के साथ simple present में verb में सामान्यतः -s/-es लगता है।",
+      "explanation_en": "In the simple present, a third-person singular subject takes the verb with -s/-es.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-031",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "English Language",
+      "topic": "Synonym",
+      "question_hi": "Choose the synonym of 'Rapid'.",
+      "question_en": "'Rapid' का समानार्थी चुनें।",
+      "options": [
+        "Slow",
+        "Swift",
+        "Weak",
+        "Late"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "Rapid का अर्थ fast या swift होता है।",
+      "explanation_en": "Rapid means fast or swift.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-032",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "English Language",
+      "topic": "Antonym",
+      "question_hi": "Choose the antonym of 'Expand'.",
+      "question_en": "'Expand' का विलोम चुनें।",
+      "options": [
+        "Increase",
+        "Extend",
+        "Contract",
+        "Enlarge"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "Expand का विलोम contract है।",
+      "explanation_en": "The antonym of expand is contract.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-033",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "English Language",
+      "topic": "Articles",
+      "question_hi": "Fill in the blank: He is ___ honest man.",
+      "question_en": "रिक्त स्थान भरें: He is ___ honest man.",
+      "options": [
+        "a",
+        "an",
+        "the",
+        "no article"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "Honest में H silent है और उच्चारण vowel sound से शुरू होता है, इसलिए 'an' आएगा।",
+      "explanation_en": "The H in honest is silent; it begins with a vowel sound, so use 'an'.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-034",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Indian Polity",
+      "question_hi": "भारतीय संविधान कब लागू हुआ?",
+      "question_en": "When did the Constitution of India come into force?",
+      "options": [
+        "15 अगस्त 1947 / 15 Aug 1947",
+        "26 जनवरी 1950 / 26 Jan 1950",
+        "26 नवंबर 1949 / 26 Nov 1949",
+        "2 अक्टूबर 1950 / 2 Oct 1950"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "भारतीय संविधान 26 जनवरी 1950 को लागू हुआ।",
+      "explanation_en": "The Constitution of India came into force on 26 January 1950.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-035",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Modern history",
+      "question_hi": "भारत छोड़ो आंदोलन किस वर्ष शुरू हुआ?",
+      "question_en": "In which year was the Quit India Movement launched?",
+      "options": [
+        "1930",
+        "1935",
+        "1942",
+        "1947"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "भारत छोड़ो आंदोलन अगस्त 1942 में शुरू हुआ।",
+      "explanation_en": "The Quit India Movement began in August 1942.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-036",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Geography",
+      "question_hi": "भारत की सबसे लंबी नदी जो पूरी तरह भारत में बहती है, कौन-सी है?",
+      "question_en": "Which is the longest river that flows entirely within India?",
+      "options": [
+        "गंगा / Ganga",
+        "गोदावरी / Godavari",
+        "नर्मदा / Narmada",
+        "कृष्णा / Krishna"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "गोदावरी को प्रायद्वीपीय भारत की सबसे लंबी नदी माना जाता है और यह पूरी तरह भारत में बहती है।",
+      "explanation_en": "The Godavari is the longest peninsular river and flows entirely within India.",
+      "difficulty": "medium",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-037",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "General science",
+      "question_hi": "मानव शरीर में रक्त को छानने का मुख्य कार्य कौन-सा अंग करता है?",
+      "question_en": "Which organ primarily filters blood in the human body?",
+      "options": [
+        "हृदय / Heart",
+        "फेफड़े / Lungs",
+        "गुर्दे / Kidneys",
+        "यकृत / Liver"
+      ],
+      "answer_index": 2,
+      "explanation_hi": "गुर्दे रक्त से अपशिष्ट पदार्थ छानकर मूत्र बनाते हैं।",
+      "explanation_en": "The kidneys filter waste products from blood to form urine.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-038",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Physics",
+      "question_hi": "विद्युत धारा की SI इकाई क्या है?",
+      "question_en": "What is the SI unit of electric current?",
+      "options": [
+        "वोल्ट / Volt",
+        "एम्पियर / Ampere",
+        "ओम / Ohm",
+        "वाट / Watt"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "विद्युत धारा की SI इकाई एम्पियर है।",
+      "explanation_en": "The SI unit of electric current is the ampere.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-039",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Economics",
+      "question_hi": "भारतीय रिजर्व बैंक की स्थापना किस वर्ष हुई थी?",
+      "question_en": "In which year was the Reserve Bank of India established?",
+      "options": [
+        "1930",
+        "1935",
+        "1947",
+        "1950"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "RBI की स्थापना 1 अप्रैल 1935 को हुई थी।",
+      "explanation_en": "The RBI was established on 1 April 1935.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    },
+    {
+      "id": "dec2026-chsl-040",
+      "exam_name": "SSC CHSL Tier-I",
+      "subject": "General Awareness",
+      "topic": "Atmosphere",
+      "question_hi": "पृथ्वी के वायुमंडल में सबसे अधिक मात्रा में कौन-सी गैस पाई जाती है?",
+      "question_en": "Which gas is present in the largest proportion in Earth's atmosphere?",
+      "options": [
+        "ऑक्सीजन / Oxygen",
+        "नाइट्रोजन / Nitrogen",
+        "कार्बन डाइऑक्साइड / Carbon dioxide",
+        "आर्गन / Argon"
+      ],
+      "answer_index": 1,
+      "explanation_hi": "वायुमंडल में लगभग 78% नाइट्रोजन होती है।",
+      "explanation_en": "Nitrogen makes up about 78% of Earth's atmosphere.",
+      "difficulty": "easy",
+      "source_type": "curated",
+      "status": "draft_review_required"
+    }
+  ]
+}
