@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/background-manager-worker.yml"
+      - "app/api/automation/worker/route.js"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:

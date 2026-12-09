@@ -526,14 +526,26 @@ export async function GET(request) {
   const db = dbClient();
   if (!db) return NextResponse.json({ error: "Server database credentials are not configured" }, { status: 503 });
 
-  // Resume-first scheduling: finish multi-phase tasks before starting another one.
-  // Deferred analysis tasks preserve their original started_at, so their draft/review
-  // steps run on the next scheduled invocation instead of waiting behind the entire queue.
-  const { data: task, error: claimError } = await db.from("background_manager_tasks").select("*").eq("status", "queued")
-    .order("started_at", { ascending: true, nullsFirst: false })
+  // Explicit high-priority review jobs may preempt a long-running resumable analysis.
+  // Ordinary tasks retain the existing resume-first order and are not otherwise reordered.
+  const { data: urgentTask, error: urgentError } = await db.from("background_manager_tasks").select("*")
+    .eq("status", "queued")
+    .gte("priority", 120)
     .order("priority", { ascending: false })
-    .order("created_at", { ascending: true }).limit(1).maybeSingle();
+    .order("created_at", { ascending: true })
+    .limit(1).maybeSingle();
+  if (urgentError) return NextResponse.json({ error: urgentError.message }, { status: 500 });
+
+  // Resume-first scheduling for normal tasks: finish multi-phase tasks before starting another one.
+  // Deferred analysis tasks preserve their original started_at and resume on the next invocation.
+  const { data: resumedTask, error: claimError } = urgentTask
+    ? { data: null, error: null }
+    : await db.from("background_manager_tasks").select("*").eq("status", "queued")
+      .order("started_at", { ascending: true, nullsFirst: false })
+      .order("priority", { ascending: false })
+      .order("created_at", { ascending: true }).limit(1).maybeSingle();
   if (claimError) return NextResponse.json({ error: claimError.message }, { status: 500 });
+  const task = urgentTask || resumedTask;
   if (!task) return NextResponse.json({ ok: true, processed: false, message: "No queued task." });
 
   const { data: claimedRows, error: markError } = await db.from("background_manager_tasks").update({
