@@ -37,6 +37,9 @@ assert.equal(ambiguous.auto_publish, false);
 const currentAffairs = evaluateQuestionQuality({ ...question, subject: "General Awareness" }, passingReview);
 assert.equal(currentAffairs.auto_publish, false, "GK stays in human review even when the model is confident.");
 
+const missingHindi = evaluateQuestionQuality({ ...question, question_hi: "What is next?" }, passingReview);
+assert.equal(missingHindi.auto_publish, false, "Hindi text must contain Devanagari script.");
+
 const missingReview = evaluateQuestionQuality(question, null);
 assert.equal(missingReview.auto_publish, false);
 assert.equal(missingReview.score, 25);
