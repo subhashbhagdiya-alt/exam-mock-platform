@@ -2060,7 +2060,7 @@ export default function HomePage() {
             localStorage.setItem("exam_prep_device_key", deviceKey);
           }
         }
-        const { review_data, ...cloudSummary } = summary;
+        const cloudSummary = Object.fromEntries(Object.entries(summary).filter(([key]) => key !== "review_data"));
         const body = { session_key: sessionKey, practice_mode: true, requested_total_questions: practiceQuestionCount, requested_duration_minutes: practiceDuration, user_id: user?.id || null, device_key: deviceKey, ...cloudSummary };
         retryablePayload = body;
         if (!navigator.onLine) {
