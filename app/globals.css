@@ -4969,3 +4969,9 @@ undefined
   background: rgba(248,246,255,.98) !important;
 }
 .shell.theme-light .mobile-bottom-more-panel > button { color: #302b45 !important; }
+
+
+/* Historical attempts are keyboard-accessible review entry points. */
+.history-item[role="button"]{cursor:pointer;text-align:left;transition:border-color .18s,transform .18s,box-shadow .18s}
+.history-item[role="button"]:hover,.history-item[role="button"]:focus-visible{border-color:#8f80d8;outline:none;box-shadow:0 0 0 2px rgba(169,155,255,.16),0 12px 28px rgba(0,0,0,.2)}
+.history-item[role="button"]:focus-visible{outline:2px solid #a99bff;outline-offset:3px}
