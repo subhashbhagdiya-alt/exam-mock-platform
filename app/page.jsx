@@ -2042,7 +2042,7 @@ export default function HomePage() {
           const existing = JSON.parse(localStorage.getItem(key) || "[]");
           const deviceKey = typeof window !== "undefined" ? (localStorage.getItem("exam_prep_device_key") || "") : "";
           const canSync = pending && Boolean(user?.id && deviceKey && syncPayload?.session_key);
-          const item = {...(canSync ? syncPayload : summary), created_at: new Date().toISOString(), ...(canSync ? {offline_pending:true, user_id:user.id, device_key:deviceKey} : {})};
+          const item = {...(canSync ? syncPayload : summary), ...(summary.review_data ? { review_data: summary.review_data } : {}), created_at: new Date().toISOString(), ...(canSync ? {offline_pending:true, user_id:user.id, device_key:deviceKey} : {})};
           localStorage.setItem(key, JSON.stringify([item, ...existing].slice(0, 50)));
           setHistory(old => [item, ...old].slice(0, 50));
         } catch {}
