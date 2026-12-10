@@ -1444,6 +1444,65 @@ export default function HomePage() {
     return () => { active = false; };
   }, [user, trustedDeviceVerified]);
 
+  async function openHistoryAttempt(item) {
+    if (item?.review_data?.questions?.length) {
+      const savedReview = item.review_data;
+      setTestQuestions(savedReview.questions);
+      setAnswers(savedReview.answers || {});
+      setReviewAnswers(savedReview.reviewAnswers || {});
+      setResult(item);
+      setView("result");
+      return;
+    }
+
+    try {
+      const { data: sessionData } = await supabaseBrowser.auth.getSession();
+      const accessToken = sessionData.session?.access_token || "";
+      if (!accessToken || !item?.id) {
+        setStorageMessage(t("इस पुराने रिज़ल्ट का सवालवार डेटा इस device पर उपलब्ध नहीं है।", "Question-level data for this older result is not available on this device."));
+        return;
+      }
+      const sessionKey = await ensureSessionKey();
+      const deviceKey = localStorage.getItem("exam_prep_device_key") || "";
+      const response = await fetch(`/api/results?session_key=${encodeURIComponent(sessionKey)}&result_id=${encodeURIComponent(item.id)}`, {
+        headers: { Authorization: `Bearer ${accessToken}`, ...(deviceKey ? { "x-device-key": deviceKey } : {}) },
+        cache: "no-store"
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.error || "Could not load answer review");
+      if (!payload.review_available || !Array.isArray(payload.review_questions) || !payload.review_questions.length) {
+        setStorageMessage(t("इस पुराने रिज़ल्ट के प्रश्नों का mapping उपलब्ध नहीं है; score सुरक्षित है, लेकिन पूरा review नहीं खुल सकता।", "The question mapping for this older result is unavailable. Its score is safe, but a full review cannot be opened."));
+        return;
+      }
+      const mappedQuestions = payload.review_questions.map(question => ({
+        id: Number(question.local_id),
+        sourceId: question.question_id,
+        subject: question.subject || "General",
+        topic: question.topic || "",
+        hi: question.question_hi || question.question_en || "",
+        en: question.question_en || question.question_hi || "",
+        options: Array.isArray(question.options) ? question.options : [],
+        optionsHi: null,
+        optionsEn: null,
+        optionOrder: [0, 1, 2, 3],
+        sourceType: "curated",
+        sourceYear: null
+      }));
+      const mappedReview = Object.fromEntries(payload.review_questions.map(question => [String(question.local_id), {
+        answer: Number(question.answer_index),
+        explanation_hi: question.explanation_hi || "",
+        explanation_en: question.explanation_en || ""
+      }]));
+      setTestQuestions(mappedQuestions);
+      setAnswers(payload.data.answers || {});
+      setReviewAnswers(mappedReview);
+      setResult(payload.data);
+      setView("result");
+    } catch (error) {
+      setStorageMessage(error?.message || t("रिज़ल्ट review लोड नहीं हो सका।", "Could not load result review."));
+    }
+  }
+
   function selectPaperFile(file) {
     setPaperAnalysis(null);
     setPaperQuizAnswers({});
@@ -1966,7 +2025,12 @@ export default function HomePage() {
         marks_per_question: Number(graded.marks_per_question || examConfig.marks_per_question || 1),
         negative_marks_per_question: Number(graded.negative_marks_per_question ?? examConfig.negative_marks ?? 0),
         passing_percentage: Number(graded.passing_percentage || examConfig.passing_percentage || 33),
-        test_name: String(graded.test_name || examName)
+        test_name: String(graded.test_name || examName),
+        review_data: {
+          questions: testQuestions.map(item => ({ ...item })),
+          answers: { ...answers },
+          reviewAnswers: Object.fromEntries(displayedReview.map(item => [String(item.id), item]))
+        }
       };
       setResult(summary);
       setView("result");
@@ -1978,7 +2042,7 @@ export default function HomePage() {
           const existing = JSON.parse(localStorage.getItem(key) || "[]");
           const deviceKey = typeof window !== "undefined" ? (localStorage.getItem("exam_prep_device_key") || "") : "";
           const canSync = pending && Boolean(user?.id && deviceKey && syncPayload?.session_key);
-          const item = {...(canSync ? syncPayload : summary), created_at: new Date().toISOString(), ...(canSync ? {offline_pending:true, user_id:user.id, device_key:deviceKey} : {})};
+          const item = {...(canSync ? syncPayload : summary), ...(summary.review_data ? { review_data: summary.review_data } : {}), created_at: new Date().toISOString(), ...(canSync ? {offline_pending:true, user_id:user.id, device_key:deviceKey} : {})};
           localStorage.setItem(key, JSON.stringify([item, ...existing].slice(0, 50)));
           setHistory(old => [item, ...old].slice(0, 50));
         } catch {}
@@ -1996,7 +2060,8 @@ export default function HomePage() {
             localStorage.setItem("exam_prep_device_key", deviceKey);
           }
         }
-        const body = { session_key: sessionKey, practice_mode: true, requested_total_questions: practiceQuestionCount, requested_duration_minutes: practiceDuration, user_id: user?.id || null, device_key: deviceKey, ...summary };
+        const cloudSummary = Object.fromEntries(Object.entries(summary).filter(([key]) => key !== "review_data"));
+        const body = { session_key: sessionKey, practice_mode: true, requested_total_questions: practiceQuestionCount, requested_duration_minutes: practiceDuration, user_id: user?.id || null, device_key: deviceKey, ...cloudSummary };
         retryablePayload = body;
         if (!navigator.onLine) {
           const canSync = Boolean(user?.id && deviceKey);
@@ -2479,7 +2544,7 @@ export default function HomePage() {
           <div className="bottom-note"><div className="note-icon"><ShieldCheck size={18}/></div><div><b>{t("Source integrity","Source integrity")}</b><p>{t("Third-party copyrighted PDFs को हम अपनी site पर copy/re-host नहीं करते; original source/download page पर भेजते हैं।","We link to third-party original/download pages instead of copying or re-hosting copyrighted PDFs.")}</p></div></div>
         </div>}
 
-        {view === "history" && <div className="content">{storageMessage && <div className="bottom-note"><div className="note-icon"><Info size={18}/></div><div><b>{t("डेटा सेव स्थिति","Storage status")}</b><p>{storageMessage}</p></div></div>}<div className="eyebrow"><span className="eyebrow-line"/> {t("आपकी प्रगति","YOUR JOURNEY")}</div><h1>{t("आपके रिज़ल्ट","Your results")}</h1><p className="intro">{t("आपके हाल के मॉक टेस्ट और प्रगति यहाँ दिखाई देंगे।","Your recent mock test attempts and progress appear here.")}</p>{history.length ? <div className="history-list">{history.map((h,i)=><div className="history-item" key={i}><div className="history-icon"><Award size={21}/></div><div className="history-main"><b>{h.test_name || t("क्विक मॉक टेस्ट","Quick mock test")}</b><span>{t("प्रयास","Attempt")} {history.length-i} · {h.accuracy}% {t("सटीकता","accuracy")}</span></div><strong>{h.score}/{Number(h.total_questions || 10) * Number(h.marks_per_question || 1)}</strong><span className="history-grade">{(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.8?t("बहुत अच्छा","Great"):(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.5?t("अच्छा प्रयास","Good effort"):t("अभ्यास जारी रखें","Keep practicing")}</span></div>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={28}/></div><h2>{t("आपका पहला टेस्ट इंतज़ार कर रहा है","Your first test is waiting")}</h2><p>{t("टेस्ट पूरा करने के बाद आपका स्कोर और विश्लेषण यहाँ दिखाई देगा।","Complete a mock test to see your score and analysis here.")}</p><button className="primary-button" disabled={!availableQuestionCount} onClick={startTest}>{t("पहला टेस्ट शुरू करें","Start your first test")}<ArrowRight size={17}/></button></div>}</div>}
+        {view === "history" && <div className="content">{storageMessage && <div className="bottom-note"><div className="note-icon"><Info size={18}/></div><div><b>{t("डेटा सेव स्थिति","Storage status")}</b><p>{storageMessage}</p></div></div>}<div className="eyebrow"><span className="eyebrow-line"/> {t("आपकी प्रगति","YOUR JOURNEY")}</div><h1>{t("आपके रिज़ल्ट","Your results")}</h1><p className="intro">{t("आपके हाल के मॉक टेस्ट और प्रगति यहाँ दिखाई देंगे।","Your recent mock test attempts and progress appear here.")}</p>{history.length ? <div className="history-list">{history.map((h,i)=><div className="history-item" key={i} role="button" tabIndex={0} onClick={() => openHistoryAttempt(h)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openHistoryAttempt(h); } }} aria-label={t("रिज़ल्ट और जवाबों की समीक्षा खोलें","Open result and answer review")}><div className="history-icon"><Award size={21}/></div><div className="history-main"><b>{h.test_name || t("क्विक मॉक टेस्ट","Quick mock test")}</b><span>{t("प्रयास","Attempt")} {history.length-i} · {h.accuracy}% {t("सटीकता","accuracy")}</span></div><strong>{h.score}/{Number(h.total_questions || 10) * Number(h.marks_per_question || 1)}</strong><span className="history-grade">{(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.8?t("बहुत अच्छा","Great"):(Number(h.score || 0) / Math.max(1, Number(h.total_questions || 10) * Number(h.marks_per_question || 1))) >= 0.5?t("अच्छा प्रयास","Good effort"):t("अभ्यास जारी रखें","Keep practicing")} · {t("Review खोलें","Open review")} ↗</span></div>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={28}/></div><h2>{t("आपका पहला टेस्ट इंतज़ार कर रहा है","Your first test is waiting")}</h2><p>{t("टेस्ट पूरा करने के बाद आपका स्कोर और विश्लेषण यहाँ दिखाई देगा।","Complete a mock test to see your score and analysis here.")}</p><button className="primary-button" disabled={!availableQuestionCount} onClick={startTest}>{t("पहला टेस्ट शुरू करें","Start your first test")}<ArrowRight size={17}/></button></div>}</div>}
 
         {view === "settings" && <div className="content settings-content">
           <div className="settings-hero"><div><div className="eyebrow"><span className="eyebrow-line"/> {t("आपका कंट्रोल सेंटर","YOUR CONTROL CENTER")}</div><h1>{t("वेबसाइट सेटिंग्स","Website settings")}</h1><p className="intro">{t("पूरी वेबसाइट की भाषा, थीम और device security यहाँ नियंत्रित करें।","Control the website language, theme and device security here.")}</p></div><div className="settings-orb"><Settings size={34}/><span>{user ? t("सिंक चालू","SYNCED") : t("अतिथि","GUEST")}</span></div></div>
