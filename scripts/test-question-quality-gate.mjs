@@ -34,6 +34,20 @@ assert.equal(lowConfidence.score, 80);
 const ambiguous = evaluateQuestionQuality(question, { ...passingReview, ambiguous: true });
 assert.equal(ambiguous.auto_publish, false);
 
+const englishLanguageQuestion = {
+  ...question,
+  subject: "English Language",
+  question_hi: "'Rapid' का समानार्थी चुनें।",
+  question_en: "Choose the synonym of 'Rapid'.",
+  options: ["Slow", "Swift", "Weak", "Late"],
+  answer_index: 1,
+};
+const englishLanguagePass = evaluateQuestionQuality(englishLanguageQuestion, {
+  ...passingReview,
+  solved_answer_index: 1,
+});
+assert.equal(englishLanguagePass.auto_publish, true, "English-section items may pass when Hindi/English fields are correctly mapped.");
+
 const currentAffairs = evaluateQuestionQuality({ ...question, subject: "General Awareness" }, passingReview);
 assert.equal(currentAffairs.auto_publish, false, "GK stays in human review even when the model is confident.");
 
