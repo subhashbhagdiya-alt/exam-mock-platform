@@ -40,7 +40,7 @@ function mfaBlockedResponse(check) {
   return NextResponse.json({ error: check.error, code: check.code }, { status: check.status });
 }
 
-const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, language, created_at";
+const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, question_ids, language, created_at";
 
 function validSessionKey(value) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
@@ -114,6 +114,7 @@ async function cleanResult(body, dataClient, authUserId = null) {
     score, total_questions: total, correct, wrong, unanswered, accuracy,
     answers: body.answers,
     review_ids: Array.isArray(body.review_ids) ? body.review_ids : [],
+    question_ids: body.question_ids,
     language: body.language === "en" ? "en" : "hi",
     gross_score: gross, negative_score: negative,
     marks_per_question: marks, negative_marks_per_question: negativePer,
@@ -153,6 +154,40 @@ export async function GET(request) {
     return NextResponse.json({ error: "Could not verify this device" }, { status: 500 });
   }
   if (isTrusted !== true) return NextResponse.json({ error: "This account is bound to another device" }, { status: 403 });
+
+  const resultId = searchParams.get("result_id") || "";
+  if (resultId) {
+    if (!/^[0-9a-f-]{36}$/i.test(resultId)) return NextResponse.json({ error: "Invalid result id" }, { status: 400 });
+    const { data: saved, error: savedError } = await client.from("test_results")
+      .select(fields).eq("id", resultId).eq("user_id", authUserId).maybeSingle();
+    if (savedError) {
+      console.error("results API: loading one result failed", savedError.message);
+      return NextResponse.json({ error: "Could not load this result" }, { status: 500 });
+    }
+    if (!saved) return NextResponse.json({ error: "Result not found" }, { status: 404 });
+    if (!saved.question_ids || typeof saved.question_ids !== "object" || Array.isArray(saved.question_ids)) {
+      return NextResponse.json({ data: saved, review_questions: [], review_available: false });
+    }
+    const sourceIds = Object.values(saved.question_ids).filter(id => typeof id === "string");
+    const privileged = getPrivilegedReadClient();
+    if (!privileged) return NextResponse.json({ error: "Result review service is not configured" }, { status: 503 });
+    const { data: questions, error: questionError } = await privileged.from("question_bank")
+      .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en")
+      .in("id", sourceIds).eq("exam_id", saved.exam_id);
+    if (questionError) {
+      console.error("results API: loading review questions failed", questionError.message);
+      return NextResponse.json({ error: "Could not load answer review" }, { status: 500 });
+    }
+    const byId = new Map((questions || []).map(question => [String(question.id).toLowerCase(), question]));
+    const reviewQuestions = Object.entries(saved.question_ids).map(([localId, sourceId]) => {
+      const question = byId.get(String(sourceId).toLowerCase());
+      if (!question) return null;
+      return { local_id: localId, question_id: question.id, subject: question.subject, topic: question.topic,
+        question_hi: question.question_hi, question_en: question.question_en, options: question.options,
+        answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en };
+    }).filter(Boolean);
+    return NextResponse.json({ data: saved, review_questions: reviewQuestions, review_available: reviewQuestions.length === Number(saved.total_questions) });
+  }
 
   const query = client.from("test_results").select(fields).eq("user_id", authUserId).order("created_at", { ascending: false }).limit(50);
   const { data, error } = await query;
