@@ -14,7 +14,7 @@ begin
   ) then
     perform cron.schedule(
       'exam-prep-delete-test-results-after-7-days',
-      '15 2 * * *',
+      '0 * * * *',
       $$delete from public.test_results where created_at < now() - interval '7 days'$$
     );
   end if;
