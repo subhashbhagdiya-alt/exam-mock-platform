@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createRateLimiter, getClientIp } from "../../../lib/rate-limit.mjs";
+import { isValidQuestionReviewRequest } from "../../../lib/review-question-validation.mjs";
 
 export const dynamic = "force-dynamic";
 
 const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serverKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const limiter = createRateLimiter({ limit: 300, windowMs: 10 * 60 * 1000 });
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_BODY_BYTES = 4096;
 
 function json(data, status = 200) {
   return NextResponse.json(data, {
@@ -22,22 +23,19 @@ export async function POST(request) {
     return json({ error: "Too many requests. Please try again shortly." }, 429);
   }
   if (!url || !serverKey) return json({ error: "Answer review service is not configured." }, 503);
-  if (Number(request.headers.get("content-length") || 0) > 4096) {
-    return json({ error: "Invalid answer review request." }, 413);
-  }
 
   try {
-    const body = await request.json();
-    const sessionId = String(body?.test_session_id || "");
-    const sessionKey = String(body?.test_session_key || "");
-    const questionId = String(body?.question_id || "");
-    const selectedIndex = body?.selected_index;
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+      return json({ error: "Invalid answer review request." }, 413);
+    }
 
-    if (!UUID.test(sessionId) || !UUID.test(sessionKey) || !UUID.test(questionId) ||
-        (selectedIndex !== null && (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex > 3))) {
+    const body = JSON.parse(rawBody);
+    if (!isValidQuestionReviewRequest(body)) {
       return json({ error: "Invalid answer review request." }, 400);
     }
 
+    const { test_session_id: sessionId, test_session_key: sessionKey, question_id: questionId, selected_index: selectedIndex } = body;
     const client = createClient(url, serverKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
@@ -81,7 +79,9 @@ export async function POST(request) {
       explanation_hi: question.explanation_hi || "",
       explanation_en: question.explanation_en || ""
     });
-  } catch {
-    return json({ error: "Invalid answer review request." }, 400);
+  } catch (error) {
+    if (error instanceof SyntaxError) return json({ error: "Invalid answer review request." }, 400);
+    console.error("answer review: unexpected failure", error?.message || error);
+    return json({ error: "Could not load the answer explanation." }, 500);
   }
 }
