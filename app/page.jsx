@@ -2123,7 +2123,7 @@ export default function HomePage() {
   }
   async function revealCurrentAnswer() {
     if (!q || view !== "test" || currentFeedback || answerFeedbackBusy) return;
-        if (!testSessionId || !testSessionKey || !q.sourceId) {
+    if (!testSessionId || !testSessionKey || !q.sourceId) {
       setAnswerFeedbackError(t("सुरक्षित टेस्ट session नहीं मिला। नया टेस्ट शुरू करें।", "Secure test session is missing. Please start a new test."));
       return;
     }
