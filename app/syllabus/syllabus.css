@@ -1,0 +1,68 @@
+/* Syllabus & exam pattern pages. They use their own classes (syl-*) and sit on the app's dark background. */
+.syl-page {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px));
+  color: #f2f3fa;
+  font-family: 'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  line-height: 1.55;
+}
+.syl-page a { color: inherit; }
+.syl-back { display: inline-block; margin-bottom: 12px; font-size: 0.9rem; text-decoration: none; opacity: 0.8; }
+.syl-hero h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 6vw, 2.1rem); line-height: 1.2; }
+.syl-hero h1 span, .syl-card-block h2 span { display: block; font-size: 0.6em; font-weight: 500; opacity: 0.65; }
+.syl-hero p { margin: 0 0 18px; color: #b7bad0; }
+.syl-group { margin-top: 26px; }
+.syl-group h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.syl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.syl-card {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px; border-radius: 18px; text-decoration: none;
+  border: 1px solid rgba(143, 128, 255, 0.3); background: rgba(255, 255, 255, 0.04);
+}
+.syl-card strong { font-size: 0.98rem; }
+.syl-card span { font-size: 0.82rem; color: #b7bad0; }
+.syl-card:active { scale: 0.985; }
+.syl-badge, .syl-chip {
+  display: inline-block; width: fit-content; padding: 4px 10px; border-radius: 999px;
+  font-size: 0.74rem; font-style: normal; background: rgba(143, 128, 255, 0.18);
+}
+.syl-badge-ok { background: rgba(54, 217, 160, 0.2); }
+.syl-badge-soft { background: rgba(255, 255, 255, 0.08); }
+.syl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.syl-chip { background: rgba(255, 255, 255, 0.08); }
+.syl-card-block {
+  margin-top: 18px; padding: 18px; border-radius: 22px;
+  border: 1px solid rgba(143, 128, 255, 0.3); background: rgba(255, 255, 255, 0.04);
+}
+.syl-card-block h2 { margin: 0 0 10px; font-size: 1.15rem; }
+.syl-meta { margin: 0 0 12px; color: #d8daf0; }
+.syl-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 14px; }
+.syl-facts div { padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.syl-facts .syl-wide { grid-column: 1 / -1; }
+.syl-facts dt { font-size: 0.74rem; opacity: 0.65; }
+.syl-facts dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.syl-table-wrap { overflow-x: auto; margin-bottom: 12px; }
+.syl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.syl-table th, .syl-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.syl-table th { font-size: 0.74rem; opacity: 0.65; font-weight: 600; }
+.syl-table td:not(:first-child), .syl-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.syl-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(143, 128, 255, 0.12); font-size: 0.88rem; }
+.syl-small { margin: 12px 0 0; font-size: 0.82rem; color: #b7bad0; }
+.syl-subject { margin-top: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); }
+.syl-subject summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+.syl-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 14px 14px; list-style: none; }
+.syl-topics li { padding: 5px 10px; border-radius: 999px; font-size: 0.82rem; background: rgba(143, 128, 255, 0.16); }
+.syl-skip ul, .syl-links { margin: 0; padding-left: 20px; }
+.syl-skip li { margin: 6px 0; }
+.syl-skip { border-color: rgba(255, 160, 120, 0.4); }
+.syl-bar-row + .syl-bar-row { margin-top: 10px; }
+.syl-bar-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 0.88rem; margin-bottom: 4px; }
+.syl-bar-track { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.syl-bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8f80ff, #36d9ff); }
+.syl-cta {
+  display: inline-block; margin-top: 16px; padding: 12px 20px; border-radius: 14px;
+  background: #8f80ff; color: #10101c !important; font-weight: 700; text-decoration: none;
+}
+.syl-links li { margin: 6px 0; }
+@media (max-width: 520px) { .syl-facts { grid-template-columns: 1fr 1fr; } }
