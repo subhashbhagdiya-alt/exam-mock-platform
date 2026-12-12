@@ -9,6 +9,7 @@ import "./home-polish.css";
 import "./polish.css";
 import DockAutoHide from "./dock-autohide.jsx";
 import HomeEnhance from "./home-enhance.jsx";
+import ResultRetentionCleanup from "./result-retention-cleanup.jsx";
 
 export const metadata = {
   title: "ExamPrep — Mock Test Platform",
@@ -33,6 +34,7 @@ export default function RootLayout({ children }) {
         {children}
         <DockAutoHide />
         <HomeEnhance />
+        <ResultRetentionCleanup />
       </body>
     </html>
   );
