@@ -1214,7 +1214,7 @@ export default function HomePage() {
     if (!supabaseBrowser || typeof window === "undefined") return;
     let flushing = false;
     async function flushOfflineResults() {
-      if (flushing || !navigator.onLine) return;
+      if (flushing || !navigator.onLine || !trustedDeviceVerified) return;
       flushing = true;
       try {
         const raw = localStorage.getItem("exam_prep_offline_results");
@@ -1224,6 +1224,7 @@ export default function HomePage() {
         const accessToken = sessionData.session?.access_token || "";
         if (!accessToken) return;
         const remaining = [];
+        const synced = [];
         for (const item of pending) {
           if (!item?.device_key || !item?.user_id || item.user_id !== sessionData.session?.user?.id) { remaining.push(item); continue; }
           try {
@@ -1232,10 +1233,21 @@ export default function HomePage() {
               headers: { "content-type": "application/json", Authorization: `Bearer ${accessToken}` },
               body: JSON.stringify(item)
             });
-            if (!response.ok) remaining.push(item);
+            const payload = await response.json().catch(() => ({}));
+            if (response.ok && payload?.data) synced.push(payload.data);
+            else remaining.push(item);
           } catch { remaining.push(item); }
         }
         localStorage.setItem("exam_prep_offline_results", JSON.stringify(remaining));
+        if (synced.length) {
+          const rawHistory = localStorage.getItem("exam_prep_local_history");
+          const currentHistory = rawHistory ? JSON.parse(rawHistory) : [];
+          const knownIds = new Set((Array.isArray(currentHistory) ? currentHistory : []).map(item => item?.id).filter(Boolean));
+          const nextHistory = [...synced.filter(item => !knownIds.has(item.id)), ...(Array.isArray(currentHistory) ? currentHistory : [])].slice(0, 50);
+          localStorage.setItem("exam_prep_local_history", JSON.stringify(nextHistory));
+          setHistory(current => [...synced.filter(item => !current.some(existing => existing?.id === item.id)), ...current].slice(0, 50));
+          setStorageMessage("");
+        }
       } catch {}
       finally { flushing = false; }
     }
@@ -1394,8 +1406,14 @@ export default function HomePage() {
         const localRaw = typeof window !== "undefined" ? localStorage.getItem("exam_prep_local_history") : "[]";
         const parsedLocal = localRaw ? JSON.parse(localRaw) : [];
         localHistory = Array.isArray(parsedLocal) ? parsedLocal : [];
+        const pendingRaw = localStorage.getItem("exam_prep_offline_results");
+        const pendingLocal = pendingRaw ? JSON.parse(pendingRaw) : [];
+        if (Array.isArray(pendingLocal)) {
+          const seen = new Set(localHistory.map(item => item?.id).filter(Boolean));
+          localHistory = [...localHistory, ...pendingLocal.filter(item => !item?.id || !seen.has(item.id))];
+        }
 
-        // Keep locally saved guest results visible even if Supabase is unavailable.
+        // Keep locally saved guest and queued results visible even if cloud sync is pending.
         if (!supabaseBrowser) {
           if (active) setHistory(localHistory.slice(0, 50));
           return;
@@ -1484,7 +1502,7 @@ export default function HomePage() {
         options: Array.isArray(question.options) ? question.options : [],
         optionsHi: null,
         optionsEn: null,
-        optionOrder: [0, 1, 2, 3],
+        optionOrder: Array.isArray(payload.data?.option_order?.[String(question.local_id)]) ? payload.data.option_order[String(question.local_id)] : [0, 1, 2, 3],
         sourceType: "curated",
         sourceYear: null
       }));
@@ -2011,6 +2029,7 @@ export default function HomePage() {
         full_exam_mode: selectedSubject === "all" && selectedTopic === "all" && testQuestions.length === Number(examConfig.total_questions),
         exam_id: examId,
         question_ids: Object.fromEntries(testQuestions.map(item => [String(item.id), item.sourceId]).filter(([, sourceId]) => sourceId)),
+        option_order: optionOrders,
         correct: Number(graded.correct || 0),
         wrong: Number(graded.wrong || 0),
         unanswered: Number(graded.unanswered || 0),

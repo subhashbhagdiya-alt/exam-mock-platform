@@ -40,7 +40,7 @@ function mfaBlockedResponse(check) {
   return NextResponse.json({ error: check.error, code: check.code }, { status: check.status });
 }
 
-const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, question_ids, language, created_at";
+const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, question_ids, option_order, language, created_at";
 
 function validSessionKey(value) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
@@ -89,6 +89,17 @@ async function cleanResult(body, dataClient, authUserId = null) {
     if (Number(answer) === Number(question.answer_index)) correct += 1; else wrong += 1;
   }
 
+  const optionOrder = {};
+  for (const localId of localIds) {
+    const order = body.option_order?.[localId] ?? [0, 1, 2, 3];
+    if (!Array.isArray(order) || order.length !== 4 ||
+        order.some(value => !Number.isInteger(value) || value < 0 || value > 3) ||
+        new Set(order).size !== 4) {
+      throw new Error("Invalid option order");
+    }
+    optionOrder[localId] = order;
+  }
+
   const total = localIds.length;
   if (total < 1 || correct + wrong + unanswered !== total) throw new Error("Invalid question counts");
 
@@ -115,6 +126,7 @@ async function cleanResult(body, dataClient, authUserId = null) {
     answers: body.answers,
     review_ids: Array.isArray(body.review_ids) ? body.review_ids : [],
     question_ids: body.question_ids,
+    option_order: optionOrder,
     language: body.language === "en" ? "en" : "hi",
     gross_score: gross, negative_score: negative,
     marks_per_question: marks, negative_marks_per_question: negativePer,
@@ -127,6 +139,7 @@ export async function GET(request) {
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
+  const retentionCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const sessionKey = searchParams.get("session_key") || "";
   if (!validSessionKey(sessionKey)) return NextResponse.json({ error: "Invalid session key" }, { status: 400 });
 
@@ -159,7 +172,7 @@ export async function GET(request) {
   if (resultId) {
     if (!/^[0-9a-f-]{36}$/i.test(resultId)) return NextResponse.json({ error: "Invalid result id" }, { status: 400 });
     const { data: saved, error: savedError } = await client.from("test_results")
-      .select(fields).eq("id", resultId).eq("user_id", authUserId).maybeSingle();
+      .select(fields).eq("id", resultId).eq("user_id", authUserId).gte("created_at", retentionCutoff).maybeSingle();
     if (savedError) {
       console.error("results API: loading one result failed", savedError.message);
       return NextResponse.json({ error: "Could not load this result" }, { status: 500 });
@@ -189,7 +202,7 @@ export async function GET(request) {
     return NextResponse.json({ data: saved, review_questions: reviewQuestions, review_available: reviewQuestions.length === Number(saved.total_questions) });
   }
 
-  const query = client.from("test_results").select(fields).eq("user_id", authUserId).order("created_at", { ascending: false }).limit(50);
+  const query = client.from("test_results").select(fields).eq("user_id", authUserId).gte("created_at", retentionCutoff).order("created_at", { ascending: false }).limit(50);
   const { data, error } = await query;
   if (error) {
     console.error("results API: loading results failed", error.message);
