@@ -89,6 +89,17 @@ async function cleanResult(body, dataClient, authUserId = null) {
     if (Number(answer) === Number(question.answer_index)) correct += 1; else wrong += 1;
   }
 
+  const optionOrder = {};
+  for (const localId of localIds) {
+    const order = body.option_order?.[localId] ?? [0, 1, 2, 3];
+    if (!Array.isArray(order) || order.length !== 4 ||
+        order.some(value => !Number.isInteger(value) || value < 0 || value > 3) ||
+        new Set(order).size !== 4) {
+      throw new Error("Invalid option order");
+    }
+    optionOrder[localId] = order;
+  }
+
   const total = localIds.length;
   if (total < 1 || correct + wrong + unanswered !== total) throw new Error("Invalid question counts");
 
@@ -115,7 +126,7 @@ async function cleanResult(body, dataClient, authUserId = null) {
     answers: body.answers,
     review_ids: Array.isArray(body.review_ids) ? body.review_ids : [],
     question_ids: body.question_ids,
-    option_order: body.option_order && typeof body.option_order === "object" && !Array.isArray(body.option_order) ? body.option_order : {},
+    option_order: optionOrder,
     language: body.language === "en" ? "en" : "hi",
     gross_score: gross, negative_score: negative,
     marks_per_question: marks, negative_marks_per_question: negativePer,
