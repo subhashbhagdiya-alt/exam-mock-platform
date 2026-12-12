@@ -27,7 +27,8 @@
     "test:exam-source-sync": "node scripts/test-exam-source-sync.mjs",
     "test:general-practice-track-migration": "node scripts/test-general-practice-track-migration.mjs",
     "test:exam-question-readiness": "node scripts/test-exam-question-readiness.mjs",
-    "test:question-quality-gate": "node scripts/test-question-quality-gate.mjs"
+    "test:question-quality-gate": "node scripts/test-question-quality-gate.mjs",
+    "test:instant-answer-feedback": "node scripts/test-instant-answer-feedback.mjs"
   },
   "dependencies": {
     "next": "16.3.8",
