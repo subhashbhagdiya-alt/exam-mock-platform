@@ -1455,7 +1455,10 @@ export default function HomePage() {
         merged.sort((a, b) => (Date.parse(b.created_at || "") || 0) - (Date.parse(a.created_at || "") || 0));
         if (active) { setHistory(merged.slice(0, 50)); setStorageMessage(""); }
       } catch (error) {
-        if (active) setHistory(localHistory.slice(0, 50));
+        if (active) {
+          setHistory(localHistory.slice(0, 50));
+          setStorageMessage(error instanceof Error ? error.message : t("Cloud results लोड नहीं हो सके। Local results उपलब्ध हों तो वे यहाँ दिखेंगे।", "Cloud results could not be loaded. Any available local results will still be shown here."));
+        }
       }
     }
     loadHistory();
