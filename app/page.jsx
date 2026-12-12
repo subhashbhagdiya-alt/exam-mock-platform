@@ -2123,11 +2123,7 @@ export default function HomePage() {
   }
   async function revealCurrentAnswer() {
     if (!q || view !== "test" || currentFeedback || answerFeedbackBusy) return;
-    if (answers[q.id] === undefined) {
-      setAnswerFeedbackError(t("पहले एक विकल्प चुनें, फिर उत्तर जाँचें।", "Choose an option before checking your answer."));
-      return;
-    }
-    if (!testSessionId || !testSessionKey || !q.sourceId) {
+        if (!testSessionId || !testSessionKey || !q.sourceId) {
       setAnswerFeedbackError(t("सुरक्षित टेस्ट session नहीं मिला। नया टेस्ट शुरू करें।", "Secure test session is missing. Please start a new test."));
       return;
     }
@@ -2135,10 +2131,13 @@ export default function HomePage() {
     setAnswerFeedbackError("");
     try {
       const questionKey = String(q.id);
-      const originalAnswer = mapDisplayedAnswersToOriginal(
-        { [questionKey]: answers[q.id] },
-        { [questionKey]: q.optionOrder }
-      )[questionKey];
+      const hasSelection = answers[q.id] !== undefined && answers[q.id] !== null;
+      const originalAnswer = hasSelection
+        ? mapDisplayedAnswersToOriginal(
+            { [questionKey]: answers[q.id] },
+            { [questionKey]: q.optionOrder }
+          )[questionKey]
+        : null;
       const response = await fetch("/api/review-question", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -2161,7 +2160,7 @@ export default function HomePage() {
         [questionKey]: {
           selectedIndex: answers[q.id],
           correctIndex: correctDisplayedIndex,
-          isCorrect: Number(originalAnswer) === Number(payload.answer_index),
+          isCorrect: hasSelection && Number(originalAnswer) === Number(payload.answer_index),
           explanation_hi: payload.explanation_hi || "",
           explanation_en: payload.explanation_en || ""
         }
@@ -2432,7 +2431,7 @@ export default function HomePage() {
             <div className="instant-feedback-icon">{currentFeedback.isCorrect ? <CheckCircle2 size={23}/> : <X size={23}/>}</div>
             <div className="instant-feedback-content">
               <strong>{currentFeedback.isCorrect ? t("बिल्कुल सही जवाब!", "Correct answer!") : t("यह जवाब सही नहीं है", "That answer is incorrect")}</strong>
-              <p>{t("आपका जवाब:", "Your answer:")} {displayOptions[currentFeedback.selectedIndex]}</p>
+              <p>{currentFeedback.selectedIndex === null ? t("आपने इस सवाल का जवाब नहीं चुना।", "You did not select an answer.") : <>{t("आपका जवाब:", "Your answer:")} {displayOptions[currentFeedback.selectedIndex]}</>}</p>
               <p className="instant-correct-answer">{t("सही जवाब:", "Correct answer:")} {displayOptions[currentFeedback.correctIndex]}</p>
               <div className="instant-explanation"><b>{t("समझिए क्यों", "Why this is correct")}</b><p>{(questionLanguage === "hi" ? currentFeedback.explanation_hi || currentFeedback.explanation_en : currentFeedback.explanation_en || currentFeedback.explanation_hi) || t("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।", "A detailed explanation is not available for this question yet.")}</p></div>
             </div>
