@@ -34,7 +34,7 @@ export async function POST(request) {
     const selectedIndex = body?.selected_index;
 
     if (!UUID.test(sessionId) || !UUID.test(sessionKey) || !UUID.test(questionId) ||
-        !Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex > 3) {
+        (selectedIndex !== null && (!Number.isInteger(selectedIndex) || selectedIndex < 0 || selectedIndex > 3))) {
       return json({ error: "Invalid answer review request." }, 400);
     }
 
