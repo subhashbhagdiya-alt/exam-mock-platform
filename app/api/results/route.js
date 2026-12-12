@@ -40,7 +40,7 @@ function mfaBlockedResponse(check) {
   return NextResponse.json({ error: check.error, code: check.code }, { status: check.status });
 }
 
-const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, question_ids, language, created_at";
+const fields = "id, exam_id, test_name, score, gross_score, negative_score, marks_per_question, negative_marks_per_question, passing_percentage, total_questions, correct, wrong, unanswered, accuracy, answers, review_ids, question_ids, option_order, language, created_at";
 
 function validSessionKey(value) {
   return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
@@ -115,6 +115,7 @@ async function cleanResult(body, dataClient, authUserId = null) {
     answers: body.answers,
     review_ids: Array.isArray(body.review_ids) ? body.review_ids : [],
     question_ids: body.question_ids,
+    option_order: body.option_order && typeof body.option_order === "object" && !Array.isArray(body.option_order) ? body.option_order : {},
     language: body.language === "en" ? "en" : "hi",
     gross_score: gross, negative_score: negative,
     marks_per_question: marks, negative_marks_per_question: negativePer,
