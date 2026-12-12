@@ -24,6 +24,6 @@ assert.ok(reviewRoute.includes("session.question_ids.includes(questionId)"), "Th
 assert.ok(reviewRoute.includes('.eq("verified", true)'), "Only verified questions may reveal answers.");
 assert.ok(reviewRoute.includes('"Cache-Control": "no-store, max-age=0"'), "Answer feedback must not be cached.");
 assert.ok(validation.includes("selected === null"), "The review API must accept a skipped answer.");
-assert.ok(questionsRoute.includes("const { answer_index, explanation_hi, explanation_en, ...question }"), "The question list API must not expose answer keys or explanations.");
+assert.ok(questionsRoute.includes("selected.map(({ answer_index, explanation_hi, explanation_en, ...question }) =>"), "The question list API must strip answer keys and explanations before returning questions.");
 
 console.log("Instant answer feedback flow and server-security checks passed.");
