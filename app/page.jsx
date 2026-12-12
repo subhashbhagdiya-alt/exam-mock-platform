@@ -1484,7 +1484,7 @@ export default function HomePage() {
         options: Array.isArray(question.options) ? question.options : [],
         optionsHi: null,
         optionsEn: null,
-        optionOrder: [0, 1, 2, 3],
+        optionOrder: Array.isArray(payload.data?.option_order?.[String(question.local_id)]) ? payload.data.option_order[String(question.local_id)] : [0, 1, 2, 3],
         sourceType: "curated",
         sourceYear: null
       }));
@@ -2011,6 +2011,7 @@ export default function HomePage() {
         full_exam_mode: selectedSubject === "all" && selectedTopic === "all" && testQuestions.length === Number(examConfig.total_questions),
         exam_id: examId,
         question_ids: Object.fromEntries(testQuestions.map(item => [String(item.id), item.sourceId]).filter(([, sourceId]) => sourceId)),
+        option_order: optionOrders,
         correct: Number(graded.correct || 0),
         wrong: Number(graded.wrong || 0),
         unanswered: Number(graded.unanswered || 0),
