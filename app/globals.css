@@ -5045,3 +5045,10 @@ undefined
 
 .feedback-skipped { border-color: rgba(167,139,250,.42); background: linear-gradient(135deg, rgba(139,92,246,.13), rgba(139,92,246,.045)); }
 .feedback-skipped .instant-feedback-icon, .feedback-skipped .instant-feedback-content > strong { color: #c4b5fd; }
+
+
+/* Question language follows the selected question language, independent of dashboard language. */
+.test-content .question-meta{display:flex;flex-wrap:wrap;align-items:center;min-width:0;max-width:100%;}
+.test-content .question-meta>*{min-width:0;max-width:100%;}
+.test-content .question-meta .subject-chip,.test-content .question-meta .topic-chip,.test-content .question-meta .source-chip{white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.35;}
+@media(max-width:600px){.test-content .question-meta{gap:7px;}.test-content .question-meta .topic-chip{max-width:min(100%,180px);font-size:9px;}.test-content .question-meta .source-chip{font-size:9px;padding:6px 8px;}}
