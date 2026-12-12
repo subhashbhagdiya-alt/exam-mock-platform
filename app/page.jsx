@@ -913,6 +913,9 @@ export default function HomePage() {
   const [seconds, setSeconds] = useState(600);
   const [result, setResult] = useState(null);
   const [reviewAnswers, setReviewAnswers] = useState({});
+  const [learningReviews, setLearningReviews] = useState({});
+  const [answerFeedbackBusy, setAnswerFeedbackBusy] = useState(false);
+  const [answerFeedbackError, setAnswerFeedbackError] = useState("");
   const [testSessionId, setTestSessionId] = useState("");
   const [testSessionKey, setTestSessionKey] = useState("");
   const [grading, setGrading] = useState(false);
@@ -1092,6 +1095,7 @@ export default function HomePage() {
   const profileAvatarUrl = user ? getProfileAvatarUrl(user, profileAvatarSeed) : "";
   const displayQuestion = q ? (questionLanguage === "hi" ? (q.hi || q.en) : (q.en || q.hi)) : "";
   const displayOptions = q ? getLocalizedQuestionOptions(q, questionLanguage) : [];
+  const currentFeedback = q ? learningReviews[String(q.id)] || null : null;
   const renderQuestionLanguageSwitch = () => (
     <div className="question-language-switch" role="group" aria-label={t("प्रश्नों की भाषा", "Question language")}>
       <span>{t("प्रश्नों की भाषा", "Question language")}</span>
@@ -1851,7 +1855,7 @@ export default function HomePage() {
     const readyCount = Number(availableQuestionCount || 0);
     if (!readyCount) { setAuthMessage(t("इस परीक्षा के verified सवाल अभी उपलब्ध नहीं हैं।","Verified questions are not available for this exam yet.")); return; }
     const requestedCount = Math.min(Number(practiceQuestionCount || 10), readyCount);
-    setAnswers({}); setReview([]); setCurrent(0); setSeconds(0); setResult(null); setReviewAnswers({}); setTestSessionId(""); setTestSessionKey(""); setShowSubmit(false); setTestQuestions([]);
+    setAnswers({}); setReview([]); setCurrent(0); setSeconds(0); setResult(null); setReviewAnswers({}); setLearningReviews({}); setAnswerFeedbackError(""); setTestSessionId(""); setTestSessionKey(""); setShowSubmit(false); setTestQuestions([]);
     try {
       const masteryKey = getQuestionMasteryStorageKey(user?.id, selectedExam, selectedSubject, selectedTopic);
       const legacySeenKey = getLegacyQuestionSeenStorageKey(user?.id, selectedExam, selectedSubject, selectedTopic);
@@ -2116,8 +2120,72 @@ export default function HomePage() {
       setGrading(false);
     }
   }
+  async function revealCurrentAnswer() {
+    if (!q || view !== "test" || currentFeedback || answerFeedbackBusy) return;
+    if (answers[q.id] === undefined) {
+      setAnswerFeedbackError(t("पहले एक विकल्प चुनें, फिर उत्तर जाँचें।", "Choose an option before checking your answer."));
+      return;
+    }
+    if (!testSessionId || !testSessionKey || !q.sourceId) {
+      setAnswerFeedbackError(t("सुरक्षित टेस्ट session नहीं मिला। नया टेस्ट शुरू करें।", "Secure test session is missing. Please start a new test."));
+      return;
+    }
+    setAnswerFeedbackBusy(true);
+    setAnswerFeedbackError("");
+    try {
+      const questionKey = String(q.id);
+      const originalAnswer = mapDisplayedAnswersToOriginal(
+        { [questionKey]: answers[q.id] },
+        { [questionKey]: q.optionOrder }
+      )[questionKey];
+      const response = await fetch("/api/review-question", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          test_session_id: testSessionId,
+          test_session_key: testSessionKey,
+          question_id: q.sourceId,
+          selected_index: originalAnswer
+        }),
+        cache: "no-store"
+      });
+      const payload = await response.json();
+      if (!response.ok || !Number.isInteger(payload?.answer_index)) {
+        throw new Error(payload?.error || t("उत्तर की जाँच नहीं हो सकी। दोबारा प्रयास करें।", "Could not check this answer. Please try again."));
+      }
+      const correctDisplayedIndex = q.optionOrder.indexOf(Number(payload.answer_index));
+      if (correctDisplayedIndex < 0) throw new Error("Answer mapping is invalid.");
+      setLearningReviews(old => ({
+        ...old,
+        [questionKey]: {
+          selectedIndex: answers[q.id],
+          correctIndex: correctDisplayedIndex,
+          isCorrect: Number(originalAnswer) === Number(payload.answer_index),
+          explanation_hi: payload.explanation_hi || "",
+          explanation_en: payload.explanation_en || ""
+        }
+      }));
+    } catch (error) {
+      setAnswerFeedbackError(error?.message || t("उत्तर की जाँच नहीं हो सकी।", "Could not check this answer."));
+    } finally {
+      setAnswerFeedbackBusy(false);
+    }
+  }
+
+  function handleNextQuestion() {
+    if (!currentFeedback) {
+      revealCurrentAnswer();
+      return;
+    }
+    if (current < testQuestions.length - 1) {
+      setAnswerFeedbackError("");
+      setCurrent(value => value + 1);
+    }
+  }
+
   function chooseAnswer(index) {
-    if (!q || view !== "test") return;
+    if (!q || view !== "test" || currentFeedback) return;
+    setAnswerFeedbackError("");
     setAnswers(old => ({ ...old, [q.id]: index }));
   }
   function toggleReview() { setReview(old => old.includes(q.id) ? old.filter(n => n !== q.id) : [...old, q.id]); }
@@ -2357,9 +2425,19 @@ export default function HomePage() {
 
         {view === "test" && <div className="content test-content anti-cheat-screen" onContextMenu={e=>e.preventDefault()} onCopy={e=>e.preventDefault()} onCut={e=>e.preventDefault()}><div className="question-screen-top">{testFocusWarning && <div className="test-focus-warning"><ShieldCheck size={15}/> {t("टेस्ट स्क्रीन से बाहर गए थे। ध्यान रखें—यह session जारी है।","You left the test screen. Stay focused—this session is still active.")}</div>}<div className="live-test-badge"><span/> LIVE TEST</div><div className="test-title-row"><div><div className="eyebrow"><span className="eyebrow-line"/> {t("मॉक टेस्ट / परीक्षा","MOCK TEST / EXAM")}</div><h1>{examName}</h1><p className="intro">{t("सवाल ध्यान से पढ़ें। जरूरत हो तो रिव्यू के लिए मार्क करें।","Read carefully. Mark questions for review when needed.")}</p></div><CountdownTimer key={testSessionId || "practice"} initialSeconds={seconds} onExpire={finishTest} label={t("बचा हुआ समय","TIME LEFT")}/></div><div className="quick-test-meta"><span>✓ {testQuestions.length} {t("सवाल","questions")}</span><span>◉ {getQuestionSourceLabel(q.sourceType, hi) + (q.sourceType === "pyq" && q.sourceYear ? " " + q.sourceYear : "")}</span></div></div><div className="test-progress"><div><span>{t("टेस्ट की प्रगति","TEST PROGRESS")}</span><b>{answered} / {testQuestions.length} {t("जवाब दिए","answered")}</b></div><div className="progress-track"><span style={{width: (answered/testQuestions.length*100)+"%"}}/></div></div>
           <button type="button" className="mobile-finish-test" onClick={() => { setSubmitError(""); setShowSubmit(true); }}><Flag size={18}/>{t("टेस्ट सबमिट करें","Finish test")}<ArrowRight size={18}/></button>
-          <div className="test-layout"><div className="question-panel"><div className="exam-question-toolbar">{renderQuestionLanguageSwitch()}</div><div className="question-meta"><span className="question-number">{t("सवाल","QUESTION")} {current + 1} <i/> {testQuestions.length}</span><span className="subject-chip">{formatQuestionCategory(q.subject)}</span>{q.topic ? <span className="topic-chip">{formatQuestionCategory(q.topic)}</span> : null}<span className="source-chip">{getQuestionSourceLabel(q.sourceType, hi)}</span></div><h2>{displayQuestion}</h2><p className="question-hint">{t("सही विकल्प चुनें। अगला सवाल देखने के लिए Next दबाएँ; जवाब चुनने से सवाल अपने-आप नहीं बदलेगा।","Choose an option. Press Next to move on; selecting an answer will not automatically change the question.")}</p><div className="options">{displayOptions.map((option,i)=><button key={q.id + "-" + i} className={"option " + (answers[q.id] === i ? "selected" : "")} onClick={() => chooseAnswer(i)}><span className="option-letter">{String.fromCharCode(65+i)}</span><span>{option}</span>{answers[q.id] === i ? <span className="radio-selected"/> : null}</button>)}</div>
-          <div className="question-controls"><button className="secondary-button" disabled={current===0} onClick={() => setCurrent(c=>c-1)}><ChevronLeft size={17}/>{t("पिछला","Previous")}</button><button className={"review-button " + (review.includes(q.id) ? "review-on" : "")} onClick={toggleReview}><Flag size={16}/>{review.includes(q.id) ? t("रिव्यू हटाएँ","Unmark review") : t("रिव्यू के लिए","Mark for review")}</button>{current < testQuestions.length-1 ? <button className="primary-button next-button" onClick={() => setCurrent(c=>c+1)}>{t("अगला सवाल","Next question")}<ChevronRight size={17}/></button> : <button className="primary-button next-button" onClick={() => { setSubmitError(""); setShowSubmit(true); }}>{t("टेस्ट सबमिट करें","Submit test")}<ArrowRight size={17}/></button>}</div></div>
-          <aside className="question-nav"><div className="nav-heading"><h3>{t("सवालों की सूची","Question palette")}</h3><span>{answered}/{testQuestions.length}</span></div><p>{t("किसी सवाल पर जाने के लिए नंबर चुनें।","Tap a number to jump to a question.")}</p><div className="number-grid">{testQuestions.map((item,i)=><button key={item.id} onClick={() => setCurrent(i)} className={"number-cell " + (current===i ? "current" : "") + (answers[item.id] !== undefined ? " answered" : "") + (review.includes(item.id) ? " marked" : "")}>{String(item.id).padStart(2,"0")}{review.includes(item.id) && <i/>}</button>)}</div><div className="legend"><span><i className="legend-answered"/> {t("जवाब दिया","Answered")}</span><span><i className="legend-marked"/> {t("रिव्यू","Review")}</span><span><i className="legend-empty"/> {t("बाकी","Not answered")}</span></div><div className="nav-summary"><div><span>{t("जवाब दिए","Answered")}</span><b>{answered}</b></div><div><span>{t("बाकी सवाल","Remaining")}</span><b>{testQuestions.length-answered}</b></div><div><span>{t("रिव्यू के लिए","For review")}</span><b>{review.length}</b></div></div><button className="submit-full" onClick={() => { setSubmitError(""); setShowSubmit(true); }}>{t("टेस्ट समाप्त करें","Finish test")}<ArrowRight size={16}/></button></aside></div>
+          <div className="test-layout"><div className="question-panel"><div className="exam-question-toolbar">{renderQuestionLanguageSwitch()}</div><div className="question-meta"><span className="question-number">{t("सवाल","QUESTION")} {current + 1} <i/> {testQuestions.length}</span><span className="subject-chip">{formatQuestionCategory(q.subject)}</span>{q.topic ? <span className="topic-chip">{formatQuestionCategory(q.topic)}</span> : null}<span className="source-chip">{getQuestionSourceLabel(q.sourceType, hi)}</span></div><h2>{displayQuestion}</h2><p className="question-hint">{t("विकल्प चुनें और उत्तर जाँचें दबाएँ। सही जवाब और व्याख्या देखने के बाद ही अगला सवाल खुलेगा।","Choose an option and tap Check answer. The next question unlocks after you see the correct answer and explanation.")}</p><div className="options">{displayOptions.map((option,i)=><button key={q.id + "-" + i} disabled={Boolean(currentFeedback)} className={"option " + (answers[q.id] === i ? "selected " : "") + (currentFeedback && currentFeedback.correctIndex === i ? "option-correct " : "") + (currentFeedback && answers[q.id] === i && !currentFeedback.isCorrect ? "option-incorrect" : "")} onClick={() => chooseAnswer(i)}><span className="option-letter">{String.fromCharCode(65+i)}</span><span>{option}</span>{currentFeedback && currentFeedback.correctIndex === i ? <CheckCircle2 size={18}/> : answers[q.id] === i ? <span className="radio-selected"/> : null}</button>)}</div>
+          {answerFeedbackError ? <p className="answer-feedback-error" role="alert">{answerFeedbackError}</p> : null}
+          {currentFeedback ? <div className={"instant-feedback " + (currentFeedback.isCorrect ? "feedback-correct" : "feedback-wrong")} role="status">
+            <div className="instant-feedback-icon">{currentFeedback.isCorrect ? <CheckCircle2 size={23}/> : <X size={23}/>}</div>
+            <div className="instant-feedback-content">
+              <strong>{currentFeedback.isCorrect ? t("बिल्कुल सही जवाब!", "Correct answer!") : t("यह जवाब सही नहीं है", "That answer is incorrect")}</strong>
+              <p>{t("आपका जवाब:", "Your answer:")} {displayOptions[currentFeedback.selectedIndex]}</p>
+              <p className="instant-correct-answer">{t("सही जवाब:", "Correct answer:")} {displayOptions[currentFeedback.correctIndex]}</p>
+              <div className="instant-explanation"><b>{t("समझिए क्यों", "Why this is correct")}</b><p>{(questionLanguage === "hi" ? currentFeedback.explanation_hi || currentFeedback.explanation_en : currentFeedback.explanation_en || currentFeedback.explanation_hi) || t("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।", "A detailed explanation is not available for this question yet.")}</p></div>
+            </div>
+          </div> : null}
+          <div className="question-controls"><button className="secondary-button" disabled={current===0} onClick={() => setCurrent(c=>c-1)}><ChevronLeft size={17}/>{t("पिछला","Previous")}</button><button className={"review-button " + (review.includes(q.id) ? "review-on" : "")} onClick={toggleReview}><Flag size={16}/>{review.includes(q.id) ? t("रिव्यू हटाएँ","Unmark review") : t("रिव्यू के लिए","Mark for review")}</button>{current < testQuestions.length-1 ? <button className="primary-button next-button" onClick={handleNextQuestion} disabled={answerFeedbackBusy}>{answerFeedbackBusy ? t("जाँच हो रही है…","Checking…") : currentFeedback ? t("अगला सवाल","Next question") : t("उत्तर जाँचें","Check answer")}<ChevronRight size={17}/></button> : <button className="primary-button next-button" onClick={() => { if (!currentFeedback) { revealCurrentAnswer(); return; } setSubmitError(""); setShowSubmit(true); }} disabled={answerFeedbackBusy}>{answerFeedbackBusy ? t("जाँच हो रही है…","Checking…") : currentFeedback ? t("टेस्ट सबमिट करें","Submit test") : t("उत्तर जाँचें","Check answer")}{currentFeedback ? <ArrowRight size={17}/> : <CheckCircle2 size={17}/>}</button>}</div></div>
+          <aside className="question-nav"><div className="nav-heading"><h3>{t("सवालों की सूची","Question palette")}</h3><span>{answered}/{testQuestions.length}</span></div><p>{t("किसी सवाल पर जाने के लिए नंबर चुनें।","Tap a number to jump to a question.")}</p><div className="number-grid">{testQuestions.map((item,i)=><button key={item.id} disabled={i !== current && !learningReviews[String(item.id)]} onClick={() => setCurrent(i)} className={"number-cell " + (current===i ? "current" : "") + (answers[item.id] !== undefined ? " answered" : "") + (review.includes(item.id) ? " marked" : "")}>{String(item.id).padStart(2,"0")}{review.includes(item.id) && <i/>}</button>)}</div><div className="legend"><span><i className="legend-answered"/> {t("जवाब दिया","Answered")}</span><span><i className="legend-marked"/> {t("रिव्यू","Review")}</span><span><i className="legend-empty"/> {t("बाकी","Not answered")}</span></div><div className="nav-summary"><div><span>{t("जवाब दिए","Answered")}</span><b>{answered}</b></div><div><span>{t("बाकी सवाल","Remaining")}</span><b>{testQuestions.length-answered}</b></div><div><span>{t("रिव्यू के लिए","For review")}</span><b>{review.length}</b></div></div><button className="submit-full" onClick={() => { setSubmitError(""); setShowSubmit(true); }}>{t("टेस्ट समाप्त करें","Finish test")}<ArrowRight size={16}/></button></aside></div>
           {showSubmit && <div className="modal-backdrop"><div className="confirm-modal"><div className="modal-icon"><Flag size={22}/></div><h2>{t("टेस्ट सबमिट करें?","Submit your test?")}</h2><p>{t("आपने","You have answered")} {answered} {t("में से "+testQuestions.length+" सवालों के जवाब दिए हैं। सबमिट करने के बाद जवाब नहीं बदल पाएँगे।","of the selected questions. You cannot change answers after submission.")}</p>{submitError && <p role="alert" className="setup-message">{submitError}</p>}<div className="modal-actions"><button className="secondary-button" onClick={() => setShowSubmit(false)}>{t("वापस जाएँ","Go back")}</button><button className="primary-button" onClick={finishTest} disabled={grading}>{grading ? t("जाँच हो रही है…","Grading…") : t("हाँ, सबमिट करें","Yes, submit")}</button></div></div></div>}
         </div>}
 
