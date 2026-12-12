@@ -12,6 +12,7 @@
     "test:option-order": "node scripts/test-option-order.mjs",
     "test:question-pool": "node scripts/test-question-pool.mjs",
     "test:grade-submission-validation": "node scripts/test-grade-submission-validation.mjs",
+    "test:review-question-validation": "node scripts/test-review-question-validation.mjs",
     "test:hardening": "node scripts/test-hardening.mjs",
     "test:ai-provider": "node scripts/test-ai-provider.mjs",
     "test:mfa-assurance": "node scripts/test-mfa-assurance.mjs",
