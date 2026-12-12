@@ -127,6 +127,7 @@ export async function GET(request) {
   if (limited) return limited;
 
   const { searchParams } = new URL(request.url);
+  const retentionCutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
   const sessionKey = searchParams.get("session_key") || "";
   if (!validSessionKey(sessionKey)) return NextResponse.json({ error: "Invalid session key" }, { status: 400 });
 
@@ -159,7 +160,7 @@ export async function GET(request) {
   if (resultId) {
     if (!/^[0-9a-f-]{36}$/i.test(resultId)) return NextResponse.json({ error: "Invalid result id" }, { status: 400 });
     const { data: saved, error: savedError } = await client.from("test_results")
-      .select(fields).eq("id", resultId).eq("user_id", authUserId).maybeSingle();
+      .select(fields).eq("id", resultId).eq("user_id", authUserId).gte("created_at", retentionCutoff).maybeSingle();
     if (savedError) {
       console.error("results API: loading one result failed", savedError.message);
       return NextResponse.json({ error: "Could not load this result" }, { status: 500 });
@@ -189,7 +190,7 @@ export async function GET(request) {
     return NextResponse.json({ data: saved, review_questions: reviewQuestions, review_available: reviewQuestions.length === Number(saved.total_questions) });
   }
 
-  const query = client.from("test_results").select(fields).eq("user_id", authUserId).order("created_at", { ascending: false }).limit(50);
+  const query = client.from("test_results").select(fields).eq("user_id", authUserId).gte("created_at", retentionCutoff).order("created_at", { ascending: false }).limit(50);
   const { data, error } = await query;
   if (error) {
     console.error("results API: loading results failed", error.message);
