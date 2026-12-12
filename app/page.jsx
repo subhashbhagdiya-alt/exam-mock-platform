@@ -2158,7 +2158,7 @@ export default function HomePage() {
       setLearningReviews(old => ({
         ...old,
         [questionKey]: {
-          selectedIndex: answers[q.id],
+          selectedIndex: hasSelection ? answers[q.id] : null,
           correctIndex: correctDisplayedIndex,
           isCorrect: hasSelection && Number(originalAnswer) === Number(payload.answer_index),
           explanation_hi: payload.explanation_hi || "",
