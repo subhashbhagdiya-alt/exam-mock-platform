@@ -58,7 +58,7 @@ export async function POST(request) {
 
     const { data: question, error: questionError } = await client
       .from("question_bank")
-      .select("answer_index,explanation_hi,explanation_en")
+      .select("subject,topic,answer_index,explanation_hi,explanation_en,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
       .eq("id", questionId)
       .eq("exam_id", session.exam_id)
       .eq("active", true)
@@ -77,7 +77,17 @@ export async function POST(request) {
       answer_index: question.answer_index,
       is_correct: selectedIndex === question.answer_index,
       explanation_hi: question.explanation_hi || "",
-      explanation_en: question.explanation_en || ""
+      explanation_en: question.explanation_en || "",
+      option_explanations_hi: Array.isArray(question.option_explanations_hi) ? question.option_explanations_hi : [],
+      option_explanations_en: Array.isArray(question.option_explanations_en) ? question.option_explanations_en : [],
+      solution_steps_hi: question.solution_steps_hi || "",
+      solution_steps_en: question.solution_steps_en || "",
+      shortcut_hi: question.shortcut_hi || "",
+      shortcut_en: question.shortcut_en || "",
+      vedic_trick_hi: question.vedic_trick_hi || "",
+      vedic_trick_en: question.vedic_trick_en || "",
+      exam_tip_hi: question.exam_tip_hi || "",
+      exam_tip_en: question.exam_tip_en || ""
     });
   } catch (error) {
     if (error instanceof SyntaxError) return json({ error: "Invalid answer review request." }, 400);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { ArrowRight, Award, CalendarDays, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Download, FileText, Flame, Flag, Globe2, GraduationCap, Home, Info, Languages, ListChecks, RotateCcw, Search, ShieldCheck, Settings, SlidersHorizontal, Sparkles, Target, Trophy, Upload, X } from "lucide-react";
 import { scorePaperQuiz } from "../lib/paper-analysis-quiz.mjs";
+import { isMathematicsQuestion } from "../lib/weekly-exam-analysis.mjs";
 import { MAX_PAPER_FILE_BYTES, isSupportedPaperFile } from "../lib/paper-analysis-upload.mjs";
 import { openPaperFilePicker } from "../lib/paper-file-picker.mjs";
 import { isMobileNavigationViewport, MOBILE_NAV_REVEAL_DELAY_MS } from "../lib/mobile-navigation.mjs";
@@ -1099,6 +1100,7 @@ export default function HomePage() {
   const displayQuestion = q ? (questionLanguage === "hi" ? (q.hi || q.en) : (q.en || q.hi)) : "";
   const displayOptions = q ? getLocalizedQuestionOptions(q, questionLanguage) : [];
   const currentFeedback = q ? learningReviews[String(q.id)] || null : null;
+  const isMathQuestion = q ? isMathematicsQuestion(q) : false;
   useEffect(() => {
     if (!currentFeedback || typeof window === "undefined") return;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -1528,7 +1530,13 @@ export default function HomePage() {
       const mappedReview = Object.fromEntries(payload.review_questions.map(question => [String(question.local_id), {
         answer: Number(question.answer_index),
         explanation_hi: question.explanation_hi || "",
-        explanation_en: question.explanation_en || ""
+        explanation_en: question.explanation_en || "",
+        option_explanations_hi: Array.isArray(question.option_explanations_hi) ? question.option_explanations_hi : [],
+        option_explanations_en: Array.isArray(question.option_explanations_en) ? question.option_explanations_en : [],
+        solution_steps_hi: question.solution_steps_hi || "", solution_steps_en: question.solution_steps_en || "",
+        shortcut_hi: question.shortcut_hi || "", shortcut_en: question.shortcut_en || "",
+        vedic_trick_hi: question.vedic_trick_hi || "", vedic_trick_en: question.vedic_trick_en || "",
+        exam_tip_hi: question.exam_tip_hi || "", exam_tip_en: question.exam_tip_en || ""
       }]));
       setTestQuestions(mappedQuestions);
       setAnswers(payload.data.answers || {});
@@ -2195,7 +2203,17 @@ export default function HomePage() {
           correctIndex: correctDisplayedIndex,
           isCorrect: hasSelection && Number(originalAnswer) === Number(payload.answer_index),
           explanation_hi: payload.explanation_hi || "",
-          explanation_en: payload.explanation_en || ""
+          explanation_en: payload.explanation_en || "",
+          option_explanations_hi: Array.isArray(payload.option_explanations_hi) ? payload.option_explanations_hi : [],
+          option_explanations_en: Array.isArray(payload.option_explanations_en) ? payload.option_explanations_en : [],
+          solution_steps_hi: payload.solution_steps_hi || "",
+          solution_steps_en: payload.solution_steps_en || "",
+          shortcut_hi: payload.shortcut_hi || "",
+          shortcut_en: payload.shortcut_en || "",
+          vedic_trick_hi: payload.vedic_trick_hi || "",
+          vedic_trick_en: payload.vedic_trick_en || "",
+          exam_tip_hi: payload.exam_tip_hi || "",
+          exam_tip_en: payload.exam_tip_en || ""
         }
       }));
     } catch (error) {
@@ -2467,6 +2485,23 @@ export default function HomePage() {
               <p>{currentFeedback.selectedIndex === null ? qt("आपने इस सवाल का जवाब नहीं चुना।", "You did not select an answer.") : <>{qt("आपका जवाब:", "Your answer:")} {displayOptions[currentFeedback.selectedIndex]}</>}</p>
               <p className="instant-correct-answer">{qt("सही जवाब:", "Correct answer:")} {displayOptions[currentFeedback.correctIndex]}</p>
               <div className="instant-explanation"><b>{qt("समझिए क्यों", "Why this is correct")}</b><p>{(questionLanguage === "hi" ? currentFeedback.explanation_hi || currentFeedback.explanation_en : currentFeedback.explanation_en || currentFeedback.explanation_hi) || qt("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।", "A detailed explanation is not available for this question yet.")}</p></div>
+              {/\b(?:math|गणित|अंकगणित|quantitative aptitude|numerical ability)\b/i.test([q.subject,q.topic].filter(Boolean).join(" ")) && <div className="math-deep-explanation">
+                <h4>{qt("चारों विकल्पों का विश्लेषण","All four options explained")}</h4>
+                <div className="math-option-explanations">{displayOptions.map((option, displayIndex) => {
+                  const originalIndex = q.optionOrder?.[displayIndex] ?? displayIndex;
+                  const hiText = currentFeedback.option_explanations_hi?.[originalIndex] || "";
+                  const enText = currentFeedback.option_explanations_en?.[originalIndex] || "";
+                  const detail = questionLanguage === "hi" ? hiText || enText : enText || hiText;
+                  return <div key={q.id + "-why-" + displayIndex} className={"math-option-explanation " + (displayIndex === currentFeedback.correctIndex ? "is-correct" : "")}>
+                    <div><b>{String.fromCharCode(65 + displayIndex)}. {option}</b>{displayIndex === currentFeedback.correctIndex && <span>{qt("सही विकल्प","Correct")}</span>}</div>
+                    <p>{detail || qt("इस विकल्प का अलग explanation अभी प्रश्न-बैंक में उपलब्ध नहीं है।","A separate explanation for this option is not yet available in the question bank.")}</p>
+                  </div>;
+                })}</div>
+                {(currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en) && <section><h4>{qt("पूरा हल","Step-by-step solution")}</h4><p>{questionLanguage === "hi" ? currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en : currentFeedback.solution_steps_en || currentFeedback.solution_steps_hi}</p></section>}
+                {(currentFeedback.shortcut_hi || currentFeedback.shortcut_en) && <section><h4>{qt("जल्दी हल करने की ट्रिक","Quick exam shortcut")}</h4><p>{questionLanguage === "hi" ? currentFeedback.shortcut_hi || currentFeedback.shortcut_en : currentFeedback.shortcut_en || currentFeedback.shortcut_hi}</p></section>}
+                {(currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en) && <section><h4>{qt("वैदिक गणित","Vedic Maths")}</h4><p>{questionLanguage === "hi" ? currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en : currentFeedback.vedic_trick_en || currentFeedback.vedic_trick_hi}</p></section>}
+                {(currentFeedback.exam_tip_hi || currentFeedback.exam_tip_en) && <section><h4>{qt("परीक्षा टिप","Exam tip")}</h4><p>{questionLanguage === "hi" ? currentFeedback.exam_tip_hi || currentFeedback.exam_tip_en : currentFeedback.exam_tip_en || currentFeedback.exam_tip_hi}</p></section>}
+              </div>}
             </div>
           </div> : null}
           <div className="question-controls"><button className="secondary-button" disabled={current===0} onClick={() => setCurrent(c=>c-1)}><ChevronLeft size={17}/>{qt("पिछला","Previous")}</button><button className={"review-button " + (review.includes(q.id) ? "review-on" : "")} onClick={toggleReview}><Flag size={16}/>{review.includes(q.id) ? qt("रिव्यू हटाएँ","Unmark review") : qt("रिव्यू के लिए","Mark for review")}</button>{current < testQuestions.length-1 ? <button className="primary-button next-button" onClick={handleNextQuestion} disabled={answerFeedbackBusy}>{answerFeedbackBusy ? qt("जाँच हो रही है…","Checking…") : currentFeedback ? qt("अगला सवाल","Next question") : qt("उत्तर जाँचें","Check answer")}<ChevronRight size={17}/></button> : <button className="primary-button next-button" onClick={() => { if (!currentFeedback) { revealCurrentAnswer(); return; } setSubmitError(""); setShowSubmit(true); }} disabled={answerFeedbackBusy}>{answerFeedbackBusy ? qt("जाँच हो रही है…","Checking…") : currentFeedback ? qt("टेस्ट सबमिट करें","Submit test") : qt("उत्तर जाँचें","Check answer")}{currentFeedback ? <ArrowRight size={17}/> : <CheckCircle2 size={17}/>}</button>}</div></div>
@@ -2522,13 +2557,14 @@ export default function HomePage() {
               const reviewItem = reviewAnswers[String(item.id)] || {};
               const correctAnswer = reviewItem.answer;
               const reviewOptions = getLocalizedQuestionOptions(item, questionLanguage);
+              const isMathReview = isMathematicsQuestion(item);
               const explanation = (questionLanguage === "hi" ? reviewItem.explanation_hi : reviewItem.explanation_en)
                 || reviewItem.explanation
                 || (questionLanguage === "hi" ? reviewItem.explanation_en : reviewItem.explanation_hi)
                 || "";
               const isRight = answer !== undefined && answer === correctAnswer;
               const reviewQuestionText = questionLanguage === "hi" ? (item.hi || item.en) : (item.en || item.hi);
-              return <div className="review-question" key={item.id}><div className={"review-status " + (answer === undefined ? "status-empty" : isRight ? "status-right" : "status-wrong")}>{answer === undefined ? "—" : isRight ? <Check size={16}/> : <X size={16}/>}</div><div className="review-body"><b>{i+1}. {reviewQuestionText}</b><span>{t("आपका जवाब:","Your answer:")} {answer === undefined ? t("जवाब नहीं दिया","Not answered") : reviewOptions[answer]}</span><span className="correct-answer">{t("सही जवाब:","Correct answer:")} {correctAnswer === undefined ? t("उपलब्ध नहीं","Unavailable") : reviewOptions[correctAnswer]}</span>{explanation ? <details className="review-explanation" open={!isRight}><summary>{t("उत्तर की व्याख्या","Explanation")}</summary><p>{explanation}</p></details> : answer !== undefined && !isRight && correctAnswer !== undefined ? <details className="review-explanation review-explanation-fallback" open><summary>{t("आपका जवाब गलत क्यों था?","Why this answer was incorrect")}</summary><p>{t(`आपने विकल्प ${String.fromCharCode(65 + answer)} — ${reviewOptions[answer]} चुना। इस प्रश्न का सही उत्तर विकल्प ${String.fromCharCode(65 + correctAnswer)} — ${reviewOptions[correctAnswer]} है। इस सवाल के लिए verified question bank में अलग से विस्तृत व्याख्या नहीं दी गई है।`, `You selected option ${String.fromCharCode(65 + answer)} — ${reviewOptions[answer]}. The verified correct answer is option ${String.fromCharCode(65 + correctAnswer)} — ${reviewOptions[correctAnswer]}. A separate detailed explanation has not been provided for this question.`)}</p></details> : <p className="review-explanation-missing">{t("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।","A detailed explanation is not available for this question yet.")}</p>}</div></div>;
+              return <div className="review-question" key={item.id}><div className={"review-status " + (answer === undefined ? "status-empty" : isRight ? "status-right" : "status-wrong")}>{answer === undefined ? "—" : isRight ? <Check size={16}/> : <X size={16}/>}</div><div className="review-body"><b>{i+1}. {reviewQuestionText}</b><span>{t("आपका जवाब:","Your answer:")} {answer === undefined ? t("जवाब नहीं दिया","Not answered") : reviewOptions[answer]}</span><span className="correct-answer">{t("सही जवाब:","Correct answer:")} {correctAnswer === undefined ? t("उपलब्ध नहीं","Unavailable") : reviewOptions[correctAnswer]}</span>{isMathReview && <details className="review-explanation review-math-options"><summary>{t("चारों विकल्पों का विश्लेषण","All four options explained")}</summary><div className="review-math-options-list">{reviewOptions.map((option, displayIndex) => { const originalIndex = item.optionOrder?.[displayIndex] ?? displayIndex; const hiText = reviewItem.option_explanations_hi?.[originalIndex] || ""; const enText = reviewItem.option_explanations_en?.[originalIndex] || ""; const detail = questionLanguage === "hi" ? hiText || enText : enText || hiText; return <div key={item.id + "-review-option-" + displayIndex} className={displayIndex === correctAnswer ? "review-math-option is-correct" : "review-math-option"}><b>{String.fromCharCode(65 + displayIndex)}. {option}</b><p>{detail || t("इस विकल्प का अलग explanation अभी उपलब्ध नहीं है।","A separate explanation for this option is not available yet.")}</p></div>;})}</div></details>}{explanation ? <details className="review-explanation" open={!isRight}><summary>{t("उत्तर की व्याख्या","Explanation")}</summary><p>{explanation}</p></details> : answer !== undefined && !isRight && correctAnswer !== undefined ? <details className="review-explanation review-explanation-fallback" open><summary>{t("आपका जवाब गलत क्यों था?","Why this answer was incorrect")}</summary><p>{t(`आपने विकल्प ${String.fromCharCode(65 + answer)} — ${reviewOptions[answer]} चुना। इस प्रश्न का सही उत्तर विकल्प ${String.fromCharCode(65 + correctAnswer)} — ${reviewOptions[correctAnswer]} है। इस सवाल के लिए verified question bank में अलग से विस्तृत व्याख्या नहीं दी गई है।`, `You selected option ${String.fromCharCode(65 + answer)} — ${reviewOptions[answer]}. The verified correct answer is option ${String.fromCharCode(65 + correctAnswer)} — ${reviewOptions[correctAnswer]}. A separate detailed explanation has not been provided for this question.`)}</p></details> : <p className="review-explanation-missing">{t("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।","A detailed explanation is not available for this question yet.")}</p>}</div></div>;
             })}
           </div>
           <div className="result-actions"><button className="secondary-button" onClick={() => setView("home")}><Home size={17}/>{t("डैशबोर्ड","Dashboard")}</button><button className="primary-button" onClick={startTest}><RotateCcw size={17}/>{t("फिर से टेस्ट दें","Retake test")}</button></div>
