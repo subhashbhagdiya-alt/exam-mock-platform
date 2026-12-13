@@ -102,6 +102,8 @@ assert.equal(backfillMath.passed, true, "Math backfill must also verify its solu
 const mathWithoutWork = evaluateOptionExplanationBackfill({ ...mathQuestion, solution_steps_hi: "", solution_steps_en: "", shortcut_hi: "", shortcut_en: "", exam_tip_hi: "", exam_tip_en: "" }, { ...mathQuestion, solution_steps_hi: "", solution_steps_en: "", shortcut_hi: "", shortcut_en: "", exam_tip_hi: "", exam_tip_en: "" }, { solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false, stable_fact: true, option_explanations_verified: true, math_solution_verified: true });
 assert.equal(mathWithoutWork.passed, false, "Math backfill must not pass without worked steps, shortcut, and exam tip.");
 assert.ok(mathWithoutWork.failed_checks.includes("math_solution_fields_present"));
+const mismatchedVedic = evaluateOptionExplanationBackfill(mathQuestion, { ...mathQuestion, vedic_trick_hi: "वैदिक तरीका", vedic_trick_en: "" }, { solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false, stable_fact: true, option_explanations_verified: true, math_solution_verified: true });
+assert.ok(mismatchedVedic.failed_checks.includes("vedic_trick_pair_consistent"));
 const backfillMissing = evaluateOptionExplanationBackfill(question, question, {
   solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
   stable_fact: false, option_explanations_verified: false,
