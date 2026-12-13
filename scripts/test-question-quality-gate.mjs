@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
 
 const question = {
   subject: "Reasoning",
@@ -80,6 +80,10 @@ assert.doesNotMatch(prompt, /"explanation_hi"/);
 assert.match(prompt, /option_explanations_hi/);
 assert.match(prompt, /option_explanations_verified/);
 
+
+assert.equal(getBackfillQuestionId({ question_id: "q-123" }), "q-123");
+assert.equal(getBackfillQuestionId({ id: "q-456" }), "q-456", "Accept the legacy id field returned by some model responses.");
+assert.equal(getBackfillQuestionId({}), null);
 
 const backfillPass = evaluateOptionExplanationBackfill(question, question, {
   solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
