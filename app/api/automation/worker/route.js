@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { buildWeeklyEvidence, dedupeGeneratedQuestions, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
+import { buildWeeklyEvidence, dedupeGeneratedQuestions, isMathematicsQuestion, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
 import { classifyWorkerFailure, resetWorkerRetryCount, MAX_TRANSIENT_PROVIDER_RETRIES } from "../../../../lib/background-task-retry.mjs";
 import { callAiJson, getAiConfig, missingAiKeyMessage } from "../../../../lib/ai-provider.mjs";
 import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, getBackfillQuestionItems, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
@@ -457,9 +457,10 @@ async function runOptionExplanationBackfill(task, db) {
     "You are writing answer explanations for an existing verified Indian competitive-exam question.",
     "Return JSON only as {\"items\":[{\"question_id\":\"exact input UUID\",\"option_explanations_hi\":[\"A\",\"B\",\"C\",\"D\"],\"option_explanations_en\":[\"A\",\"B\",\"C\",\"D\"]}]}. Do not use a different top-level array name.",
     "For each input, set question_id to the exact supplied question_id value. Never omit, alter, or substitute this ID. Return exactly one item for each input.",
+    "For Mathematics questions only, also return solution_steps_hi and solution_steps_en with clear worked steps, shortcut_hi and shortcut_en with a valid fast method, and exam_tip_hi and exam_tip_en. Include vedic_trick_hi and vedic_trick_en only when a mathematically valid Vedic Maths technique genuinely applies; otherwise return both as empty strings. Never invent or force a Vedic technique.",
     "Explain every option in original option order. For the correct option, explain why it is correct; for each of the other three, explain specifically why it is incorrect. Do not use generic filler. Use only the question, choices, supplied answer key and existing explanation. If the answer key or question is ambiguous, still provide a careful draft but do not claim certainty; a separate blind reviewer will decide whether it can be saved.",
     "Do not change the answer key, question text, options, score, or active/verified status.",
-    "Questions: " + JSON.stringify(batch.map(question => ({ question_id: question.id, subject: question.subject, topic: question.topic, question_hi: question.question_hi, question_en: question.question_en, options: question.options, answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en })))
+    "Questions: " + JSON.stringify(batch.map(question => ({ question_id: question.id, subject: question.subject, topic: question.topic, question_hi: question.question_hi, question_en: question.question_en, options: question.options, answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en, solution_steps_hi: question.solution_steps_hi, solution_steps_en: question.solution_steps_en, shortcut_hi: question.shortcut_hi, shortcut_en: question.shortcut_en, vedic_trick_hi: question.vedic_trick_hi, vedic_trick_en: question.vedic_trick_en, exam_tip_hi: question.exam_tip_hi, exam_tip_en: question.exam_tip_en })))
   ].join("\n");
   const generated = await callModel(ai, draftPrompt, 6500);
   const generatedShape = getBackfillQuestionItems(generated);
@@ -469,15 +470,30 @@ async function runOptionExplanationBackfill(task, db) {
     .filter(([id]) => Boolean(id)));
   const drafts = batch.map(question => {
     const item = generatedById.get(question.id);
-    return Array.isArray(question.options) && question.options.length === 4
-      && Number.isInteger(question.answer_index) && question.answer_index >= 0 && question.answer_index <= 3
-      && item && Array.isArray(item.option_explanations_hi) && item.option_explanations_hi.length === 4
-      && Array.isArray(item.option_explanations_en) && item.option_explanations_en.length === 4
-      && [...item.option_explanations_hi, ...item.option_explanations_en].every(value =>
+    const mathQuestion = isMathematicsQuestion(question);
+    const mathFieldsValid = !mathQuestion || (
+      ["solution_steps_hi", "solution_steps_en", "shortcut_hi", "shortcut_en", "exam_tip_hi", "exam_tip_en"]
+        .every(field => typeof item?.[field] === "string" && item[field].trim() && item[field].length <= 2400)
+      && ((typeof item?.vedic_trick_hi === "string" && item.vedic_trick_hi.trim())
+        === (typeof item?.vedic_trick_en === "string" && item.vedic_trick_en.trim()))
+      && (typeof item?.vedic_trick_hi === "string")
+      && (typeof item?.vedic_trick_en === "string")
+    );
+    if (!Array.isArray(question.options) || question.options.length !== 4
+      || !Number.isInteger(question.answer_index) || question.answer_index < 0 || question.answer_index > 3
+      || !item || !Array.isArray(item.option_explanations_hi) || item.option_explanations_hi.length !== 4
+      || !Array.isArray(item.option_explanations_en) || item.option_explanations_en.length !== 4
+      || ![...item.option_explanations_hi, ...item.option_explanations_en].every(value =>
         typeof value === "string" && value.trim() && value.length <= 900
       )
-      ? { ...question, option_explanations_hi: item.option_explanations_hi, option_explanations_en: item.option_explanations_en }
-      : null;
+      || !mathFieldsValid) return null;
+    const draft = { ...question, option_explanations_hi: item.option_explanations_hi, option_explanations_en: item.option_explanations_en };
+    if (mathQuestion) {
+      for (const field of ["solution_steps_hi", "solution_steps_en", "shortcut_hi", "shortcut_en", "vedic_trick_hi", "vedic_trick_en", "exam_tip_hi", "exam_tip_en"]) {
+        draft[field] = item[field].trim();
+      }
+    }
+    return draft;
   });
   const validDrafts = drafts.filter(Boolean);
   let reviews = [];
@@ -498,11 +514,17 @@ async function runOptionExplanationBackfill(task, db) {
   const resolvedIds = new Set([...resolvedRetryIds, ...verifiedIds]);
 
   for (const question of verified) {
+    const updateValues = {
+      option_explanations_hi: question.option_explanations_hi.map(value => value.trim()),
+      option_explanations_en: question.option_explanations_en.map(value => value.trim())
+    };
+    if (isMathematicsQuestion(question)) {
+      for (const field of ["solution_steps_hi", "solution_steps_en", "shortcut_hi", "shortcut_en", "vedic_trick_hi", "vedic_trick_en", "exam_tip_hi", "exam_tip_en"]) {
+        updateValues[field] = question[field].trim();
+      }
+    }
     const { error: updateError } = await db.from("question_bank")
-      .update({
-        option_explanations_hi: question.option_explanations_hi.map(value => value.trim()),
-        option_explanations_en: question.option_explanations_en.map(value => value.trim())
-      })
+      .update(updateValues)
       .eq("id", question.id).eq("active", true).eq("verified", true);
     if (updateError) throw updateError;
   }
