@@ -486,7 +486,7 @@ async function runOptionExplanationBackfill(task, db) {
     batch_diagnostics: batchDiagnostics,
     remaining: batch.length === 5 ? "more rows may remain" : 0,
     quality_gate_version: QUESTION_QUALITY_GATE_VERSION + "-backfill",
-    note: "Only rows whose explanations passed independent answer, translation, ambiguity, stability, and option-level verification were updated. A per-question audit records each failed check. Existing answer keys, question content, scoring, and active/verified flags were not changed."
+    note: "Only rows whose explanations passed independent answer, translation, ambiguity, stability, and option-level verification were updated. The task result preserves per-question failed checks for manual follow-up. Existing answer keys, question content, scoring, and active/verified flags were not changed."
   };
 }
 
