@@ -11,6 +11,7 @@ import "./touch-readability.css";
 import DockAutoHide from "./dock-autohide.jsx";
 import HomeEnhance from "./home-enhance.jsx";
 import ResultRetentionCleanup from "./result-retention-cleanup.jsx";
+import MathQuestionFallback from "./math-question-fallback.jsx";
 
 export const metadata = {
   title: "ExamPrep — Mock Test Platform",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body>
+        <MathQuestionFallback />
         {children}
         <DockAutoHide />
         <HomeEnhance />
