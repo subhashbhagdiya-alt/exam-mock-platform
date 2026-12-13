@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
 
 const question = {
   subject: "Reasoning",
@@ -79,5 +79,24 @@ assert.doesNotMatch(prompt, /"answer_index"/);
 assert.doesNotMatch(prompt, /"explanation_hi"/);
 assert.match(prompt, /option_explanations_hi/);
 assert.match(prompt, /option_explanations_verified/);
+
+
+const backfillPass = evaluateOptionExplanationBackfill(question, question, {
+  solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
+  stable_fact: true, option_explanations_verified: true,
+});
+assert.equal(backfillPass.passed, true, "Backfill must pass every independent verification gate.");
+const backfillMath = evaluateOptionExplanationBackfill(mathQuestion, mathQuestion, {
+  solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
+  stable_fact: true, option_explanations_verified: true, math_solution_verified: true,
+});
+assert.equal(backfillMath.passed, true, "Math backfill must also verify its solution.");
+const backfillMissing = evaluateOptionExplanationBackfill(question, question, {
+  solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
+  stable_fact: true, option_explanations_verified: false,
+});
+assert.equal(backfillMissing.passed, false);
+assert.ok(backfillMissing.failed_checks.includes("all_option_explanations_verified"));
+assert.ok(backfillMissing.failed_checks.includes("stable_fact"));
 
 console.log("AI question quality gate tests passed.");
