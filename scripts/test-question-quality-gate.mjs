@@ -68,7 +68,7 @@ assert.equal(missingReview.score, 25);
 const mathQuestion = { ...question, subject: "Mathematics", topic: "Percentage", option_explanations_hi: ["A गलत", "B गलत", "C सही", "D गलत"], option_explanations_en: ["A wrong", "B wrong", "C right", "D wrong"], solution_steps_hi: "चरण 1", solution_steps_en: "Step 1", shortcut_hi: "शॉर्टकट", shortcut_en: "Shortcut", vedic_trick_hi: "", vedic_trick_en: "", exam_tip_hi: "टिप", exam_tip_en: "Tip" };
 const mathPass = evaluateQuestionQuality(mathQuestion, { ...passingReview, option_explanations_verified: true, math_solution_verified: true });
 assert.equal(mathPass.auto_publish, true);
-const mathUnverified = evaluateQuestionQuality(mathQuestion, passingReview);
+const mathUnverified = evaluateQuestionQuality(mathQuestion, { ...passingReview, option_explanations_verified: false });
 assert.equal(mathUnverified.auto_publish, false);
 assert.equal(mathUnverified.checks.all_option_explanations_verified, false);
 
