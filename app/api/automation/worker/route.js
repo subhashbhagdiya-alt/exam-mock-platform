@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWeeklyEvidence, dedupeGeneratedQuestions, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
 import { classifyWorkerFailure, resetWorkerRetryCount, MAX_TRANSIENT_PROVIDER_RETRIES } from "../../../../lib/background-task-retry.mjs";
 import { callAiJson, getAiConfig, missingAiKeyMessage } from "../../../../lib/ai-provider.mjs";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -427,18 +427,21 @@ async function runOptionExplanationBackfill(task, db) {
       : null;
   });
   const validDrafts = drafts.filter(Boolean);
-  let verified = [];
+  let reviews = [];
   if (validDrafts.length) {
     const blind = await callModel(ai, buildBlindVerificationPrompt("ExamPre existing question bank", validDrafts), 5000);
-    const reviews = Array.isArray(blind.reviews) ? blind.reviews : [];
-    verified = validDrafts.filter((q, index) => {
-      const review = reviews.find(item => Number(item?.question_index) === index);
-      return Number(review?.solved_answer_index) === Number(q.answer_index)
-        && Number(review?.confidence) >= 95
-        && review?.ambiguous === false
-        && review?.option_explanations_verified === true;
-    });
+    reviews = Array.isArray(blind.reviews) ? blind.reviews : [];
   }
+
+  const evaluations = validDrafts.map((q, index) => {
+    const review = reviews.find(item => Number(item?.question_index) === index) || null;
+    return {
+      question: q,
+      review,
+      quality: evaluateOptionExplanationBackfill(q, q, review)
+    };
+  });
+  const verified = evaluations.filter(item => item.quality.passed).map(item => item.question);
 
   for (const q of verified) {
     const { error: updateError } = await db.from("question_bank")
@@ -450,8 +453,54 @@ async function runOptionExplanationBackfill(task, db) {
     if (updateError) throw updateError;
   }
 
+  // Persist an auditable reason for every backfill decision. This table has one
+  // row per question, so upsert makes retries idempotent.
+  const auditRows = batch.map(question => {
+    const evaluation = evaluations.find(item => item.question.id === question.id);
+    const quality = evaluation?.quality;
+    const checks = quality?.checks || {
+      four_hindi_explanations: false,
+      four_english_explanations: false,
+      blind_answer_matches_key: false,
+      confidence_at_least_95: false,
+      translation_agrees: false,
+      ambiguity_check_passed: false,
+      stable_fact: false,
+      all_option_explanations_verified: false,
+      math_solution_verified: false
+    };
+    const passedCount = Object.values(checks).filter(Boolean).length;
+    const totalChecks = Object.keys(checks).length || 1;
+    return {
+      question_id: question.id,
+      quality_score: Math.round((passedCount / totalChecks) * 100),
+      auto_publish_eligible: false,
+      reviewer_provider: String(ai.provider || "unknown").slice(0, 40),
+      reviewer_model: String(ai.model || "unknown").slice(0, 120),
+      gate_version: QUESTION_QUALITY_GATE_VERSION + "-backfill",
+      checks,
+      review_reason: quality?.passed
+        ? "Backfill explanations passed all independent checks and were saved."
+        : "Held for manual review: " + (quality?.failed_checks || ["draft_generation_or_review_missing"]).join(", ")
+    };
+  });
+  if (auditRows.length) {
+    const { error: auditError } = await db.from("question_quality_reviews")
+      .upsert(auditRows, { onConflict: "question_id" });
+    if (auditError) throw auditError;
+  }
+
   const failedIds = batch.filter(q => !verified.some(v => v.id === q.id)).map(q => q.id);
   const allFailed = [...new Set([...(Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : []), ...failedIds])];
+  const batchDiagnostics = batch.map(question => {
+    const evaluation = evaluations.find(item => item.question.id === question.id);
+    return {
+      question_id: question.id,
+      passed: Boolean(evaluation?.quality.passed),
+      failed_checks: evaluation?.quality.failed_checks || ["draft_generation_or_review_missing"],
+      reviewer_reasoning: evaluation?.quality.reasoning || ""
+    };
+  });
   return {
     deferred: hasMore,
     last_id: hasMore ? nextCursor : undefined,
@@ -462,9 +511,10 @@ async function runOptionExplanationBackfill(task, db) {
     batch_reviewed: batch.length,
     batch_updated: verified.length,
     batch_held_for_manual_review: failedIds.length,
+    batch_diagnostics: batchDiagnostics,
     remaining: batch.length === 5 ? "more rows may remain" : 0,
-    quality_gate_version: QUESTION_QUALITY_GATE_VERSION,
-    note: "Only rows whose option explanations passed independent blind verification were updated. Existing answer keys, question content, scoring, and active/verified flags were not changed."
+    quality_gate_version: QUESTION_QUALITY_GATE_VERSION + "-backfill",
+    note: "Only rows whose explanations passed independent answer, translation, ambiguity, stability, and option-level verification were updated. A per-question audit records each failed check. Existing answer keys, question content, scoring, and active/verified flags were not changed."
   };
 }
 
