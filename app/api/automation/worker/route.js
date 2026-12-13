@@ -367,63 +367,115 @@ async function runOptionExplanationBackfill(task, db) {
   const ai = aiForThisRun();
   if (!ai) return { blocked: true, reason: missingAiKeyMessage() + " Existing questions were not changed." };
 
+  const previous = task.result || {};
+  const retryIds = Array.isArray(task.payload?.retry_ids)
+    ? task.payload.retry_ids.filter(id => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)).slice(0, 5000)
+    : [];
+  const retryMode = retryIds.length > 0;
+  const retryBatchIds = retryMode ? retryIds.slice(0, 5) : [];
+  const retryIdsRemaining = retryMode ? retryIds.slice(retryBatchIds.length) : [];
   const lastId = typeof task.payload?.last_id === "string" && /^[0-9a-f-]{36}$/i.test(task.payload.last_id)
     ? task.payload.last_id : null;
-  // Scan active verified rows in stable ID order, then detect NULL, empty, and
-  // short (<4) explanation arrays in JavaScript. PostgREST JSON equality filters
-  // do not reliably cover all three cases.
-  let query = db.from("question_bank")
-    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
-    .eq("active", true)
-    .eq("verified", true)
-    .order("id", { ascending: true })
-    .limit(100);
-  if (lastId) query = query.gt("id", lastId);
-  const { data: scannedRows, error } = await query;
-  if (error) throw error;
 
-  const previous = task.result || {};
-  const scanned = scannedRows || [];
+  const selectIncompleteFields = "id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en";
   const isIncomplete = (value) => !Array.isArray(value) || value.length < 4
     || value.slice(0, 4).some((entry) => typeof entry !== "string" || !entry.trim());
-  const incompleteRows = scanned.filter((q) =>
-    isIncomplete(q.option_explanations_hi) || isIncomplete(q.option_explanations_en)
-  );
-  const batch = incompleteRows.slice(0, 5);
-  const hasMore = batch.length === 5 || scanned.length === 100;
-  const nextCursor = batch.length === 5
-    ? batch[4].id
-    : (scanned.length ? scanned[scanned.length - 1].id : lastId);
+
+  let batch = [];
+  let hasMore = false;
+  let nextCursor = lastId;
+  let resolvedRetryIds = [];
+
+  if (retryMode) {
+    const { data: retryRows, error } = await db.from("question_bank")
+      .select(selectIncompleteFields)
+      .in("id", retryBatchIds)
+      .eq("active", true)
+      .eq("verified", true);
+    if (error) throw error;
+    const byId = new Map((retryRows || []).map(question => [question.id, question]));
+    const incompleteById = new Map((retryRows || []).filter(question =>
+      isIncomplete(question.option_explanations_hi) || isIncomplete(question.option_explanations_en)
+    ).map(question => [question.id, question]));
+    batch = retryBatchIds.map(id => incompleteById.get(id)).filter(Boolean);
+    resolvedRetryIds = retryBatchIds.filter(id => !byId.has(id) || !incompleteById.has(id));
+    hasMore = retryIdsRemaining.length > 0;
+  } else {
+    let query = db.from("question_bank")
+      .select(selectIncompleteFields)
+      .eq("active", true)
+      .eq("verified", true)
+      .order("id", { ascending: true })
+      .limit(100);
+    if (lastId) query = query.gt("id", lastId);
+    const { data: scannedRows, error } = await query;
+    if (error) throw error;
+    const scanned = scannedRows || [];
+    const incompleteRows = scanned.filter(question =>
+      isIncomplete(question.option_explanations_hi) || isIncomplete(question.option_explanations_en)
+    );
+    batch = incompleteRows.slice(0, 5);
+    hasMore = batch.length === 5 || scanned.length === 100;
+    nextCursor = batch.length === 5
+      ? batch[4].id
+      : (scanned.length ? scanned[scanned.length - 1].id : lastId);
+  }
+
   if (!batch.length) {
+    const previousIds = Array.isArray(previous.awaiting_manual_review_ids)
+      ? previous.awaiting_manual_review_ids : [];
+    const shouldStartRetry = !retryMode && !hasMore && previousIds.length > 0;
+    const nextRetryIds = retryMode ? retryIdsRemaining : (shouldStartRetry ? previousIds : []);
+    const resolvedIds = new Set(resolvedRetryIds);
+    const remainingHeldIds = previousIds.filter(id => !resolvedIds.has(id));
+    const previousDetails = Array.isArray(previous.awaiting_manual_review_details)
+      ? previous.awaiting_manual_review_details.filter(item => !resolvedIds.has(item.question_id)) : [];
     return {
-      deferred: hasMore,
-      last_id: hasMore ? nextCursor : undefined,
+      deferred: retryMode ? retryIdsRemaining.length > 0 : (hasMore || shouldStartRetry),
+      ...(hasMore && !retryMode ? { last_id: nextCursor } : {}),
+      ...(retryMode || shouldStartRetry ? { retry_ids: nextRetryIds } : {}),
+      scan_complete: retryMode || !hasMore,
       reviewed_total: Number(previous.reviewed_total || 0),
       updated_total: Number(previous.updated_total || 0),
-      awaiting_manual_review_total: Number(previous.awaiting_manual_review_total || 0),
-      awaiting_manual_review_ids: Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : [],
-      remaining: hasMore ? "scanning remaining active verified rows" : 0,
-      note: hasMore
-        ? "This scan contained no incomplete rows; the worker will continue from the last scanned ID."
-        : "No more active verified questions with missing or incomplete option explanations were found."
+      awaiting_manual_review_total: remainingHeldIds.length,
+      awaiting_manual_review_ids: remainingHeldIds,
+      awaiting_manual_review_details: previousDetails,
+      remaining: retryMode
+        ? retryIdsRemaining.length
+        : hasMore ? "scanning remaining active verified rows" : 0,
+      note: retryMode
+        ? "Retry batch contained no incomplete rows; already-complete or unavailable IDs were removed from the retry queue."
+        : shouldStartRetry
+          ? "Initial scan is complete. Starting one controlled retry pass for previously held questions."
+          : hasMore
+            ? "This scan contained no incomplete rows; the worker will continue from the last scanned ID."
+            : "No more active verified questions with missing or incomplete option explanations were found."
     };
   }
 
   const draftPrompt = [
     "You are writing answer explanations for an existing verified Indian competitive-exam question.",
     "Return JSON only with items containing question_id, option_explanations_hi (four strings), and option_explanations_en (four strings).",
+    "For each input, set question_id to the exact supplied question_id value. Never omit, alter, or substitute this ID. Return exactly one item for each input.",
     "Explain every option in original option order. For the correct option, explain why it is correct; for each of the other three, explain specifically why it is incorrect. Do not use generic filler. Use only the question, choices, supplied answer key and existing explanation. If the answer key or question is ambiguous, still provide a careful draft but do not claim certainty; a separate blind reviewer will decide whether it can be saved.",
     "Do not change the answer key, question text, options, score, or active/verified status.",
-    "Questions: " + JSON.stringify(batch.map(q => ({ id:q.id, subject:q.subject, topic:q.topic, question_hi:q.question_hi, question_en:q.question_en, options:q.options, answer_index:q.answer_index, explanation_hi:q.explanation_hi, explanation_en:q.explanation_en })))
+    "Questions: " + JSON.stringify(batch.map(question => ({ question_id: question.id, subject: question.subject, topic: question.topic, question_hi: question.question_hi, question_en: question.question_en, options: question.options, answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en })))
   ].join("\n");
   const generated = await callModel(ai, draftPrompt, 6500);
-  const generatedById = new Map((Array.isArray(generated.items) ? generated.items : []).map(item => [item.question_id, item]));
-  const drafts = batch.map(q => {
-    const item = generatedById.get(q.id);
-    return Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3 && item && Array.isArray(item.option_explanations_hi) && item.option_explanations_hi.length === 4
+  const generatedItems = Array.isArray(generated.items) ? generated.items : [];
+  const generatedById = new Map(generatedItems
+    .map(item => [getBackfillQuestionId(item), item])
+    .filter(([id]) => Boolean(id)));
+  const drafts = batch.map(question => {
+    const item = generatedById.get(question.id);
+    return Array.isArray(question.options) && question.options.length === 4
+      && Number.isInteger(question.answer_index) && question.answer_index >= 0 && question.answer_index <= 3
+      && item && Array.isArray(item.option_explanations_hi) && item.option_explanations_hi.length === 4
       && Array.isArray(item.option_explanations_en) && item.option_explanations_en.length === 4
-      && [...item.option_explanations_hi, ...item.option_explanations_en].every(value => typeof value === "string" && value.trim() && value.length <= 900)
-      ? { ...q, option_explanations_hi:item.option_explanations_hi, option_explanations_en:item.option_explanations_en }
+      && [...item.option_explanations_hi, ...item.option_explanations_en].every(value =>
+        typeof value === "string" && value.trim() && value.length <= 900
+      )
+      ? { ...question, option_explanations_hi: item.option_explanations_hi, option_explanations_en: item.option_explanations_en }
       : null;
   });
   const validDrafts = drafts.filter(Boolean);
@@ -433,48 +485,57 @@ async function runOptionExplanationBackfill(task, db) {
     reviews = Array.isArray(blind.reviews) ? blind.reviews : [];
   }
 
-  const evaluations = validDrafts.map((q, index) => {
+  const evaluations = validDrafts.map((question, index) => {
     const review = reviews.find(item => Number(item?.question_index) === index) || null;
     return {
-      question: q,
-      review,
-      quality: evaluateOptionExplanationBackfill(q, q, review)
+      question,
+      quality: evaluateOptionExplanationBackfill(question, question, review)
     };
   });
   const verified = evaluations.filter(item => item.quality.passed).map(item => item.question);
+  const verifiedIds = new Set(verified.map(question => question.id));
+  const resolvedIds = new Set([...resolvedRetryIds, ...verifiedIds]);
 
-  for (const q of verified) {
+  for (const question of verified) {
     const { error: updateError } = await db.from("question_bank")
       .update({
-        option_explanations_hi: q.option_explanations_hi.map(value => value.trim()),
-        option_explanations_en: q.option_explanations_en.map(value => value.trim())
+        option_explanations_hi: question.option_explanations_hi.map(value => value.trim()),
+        option_explanations_en: question.option_explanations_en.map(value => value.trim())
       })
-      .eq("id", q.id).eq("active", true).eq("verified", true);
+      .eq("id", question.id).eq("active", true).eq("verified", true);
     if (updateError) throw updateError;
   }
 
-  const failedIds = batch.filter(q => !verified.some(v => v.id === q.id)).map(q => q.id);
-  const allFailed = [...new Set([...(Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : []), ...failedIds])];
+  const failedIds = batch.filter(question => !verifiedIds.has(question.id)).map(question => question.id);
+  const previousIds = Array.isArray(previous.awaiting_manual_review_ids)
+    ? previous.awaiting_manual_review_ids : [];
+  const allFailed = [...new Set([...previousIds.filter(id => !resolvedIds.has(id)), ...failedIds])];
   const batchDiagnostics = batch.map(question => {
     const evaluation = evaluations.find(item => item.question.id === question.id);
+    const hasDraft = validDrafts.some(item => item.id === question.id);
+    const failedChecks = evaluation?.quality.failed_checks
+      || [hasDraft ? "blind_review_missing_or_invalid" : "draft_missing_or_question_id_mismatch"];
     return {
       question_id: question.id,
       passed: Boolean(evaluation?.quality.passed),
-      failed_checks: evaluation?.quality.failed_checks || ["draft_generation_or_review_missing"],
+      failed_checks: failedChecks,
       reviewer_confidence: evaluation?.quality.reviewer_confidence || 0,
       reviewer_reasoning: evaluation?.quality.reasoning || ""
     };
   });
   const previousDetails = Array.isArray(previous.awaiting_manual_review_details)
-    ? previous.awaiting_manual_review_details : [];
-  const heldDetails = [
-    ...previousDetails,
-    ...batchDiagnostics.filter(item => !item.passed)
-  ];
+    ? previous.awaiting_manual_review_details.filter(item => !resolvedIds.has(item.question_id)) : [];
+  const heldDetails = [...previousDetails, ...batchDiagnostics.filter(item => !item.passed)];
   const uniqueHeldDetails = [...new Map(heldDetails.map(item => [item.question_id, item])).values()].slice(-5000);
+
+  const shouldStartRetry = !retryMode && !hasMore && allFailed.length > 0;
+  const nextRetryIds = retryMode ? retryIdsRemaining : (shouldStartRetry ? allFailed : undefined);
+  const deferred = retryMode ? retryIdsRemaining.length > 0 : (hasMore || shouldStartRetry);
   return {
-    deferred: hasMore,
-    last_id: hasMore ? nextCursor : undefined,
+    deferred,
+    ...(!retryMode && hasMore ? { last_id: nextCursor } : {}),
+    ...(retryMode || shouldStartRetry ? { retry_ids: nextRetryIds } : {}),
+    scan_complete: retryMode || !hasMore,
     reviewed_total: Number(previous.reviewed_total || 0) + batch.length,
     updated_total: Number(previous.updated_total || 0) + verified.length,
     awaiting_manual_review_total: allFailed.length,
@@ -484,9 +545,11 @@ async function runOptionExplanationBackfill(task, db) {
     batch_updated: verified.length,
     batch_held_for_manual_review: failedIds.length,
     batch_diagnostics: batchDiagnostics,
-    remaining: batch.length === 5 ? "more rows may remain" : 0,
+    remaining: retryMode ? retryIdsRemaining.length : (hasMore ? "more rows may remain" : 0),
     quality_gate_version: QUESTION_QUALITY_GATE_VERSION + "-backfill",
-    note: "Only rows whose explanations passed independent answer, translation, ambiguity, stability, and option-level verification were updated. The task result preserves per-question failed checks for manual follow-up. Existing answer keys, question content, scoring, and active/verified flags were not changed."
+    note: retryMode
+      ? "Previously held questions received one controlled retry. Questions passing independent checks were updated; unresolved items remain in the manual-review list."
+      : "Only rows whose explanations passed independent answer, translation, ambiguity, stability, and option-level verification were updated. The task result preserves per-question failed checks for manual follow-up. Existing answer keys, question content, scoring, and active/verified flags were not changed."
   };
 }
 
@@ -739,7 +802,7 @@ export async function GET(request) {
     const blocked = Boolean(result?.blocked);
     await db.from("background_manager_tasks").update({
       status: deferred ? "queued" : blocked ? "blocked" : "done",
-      ...(deferred ? { payload: { ...resetWorkerRetryCount(task.payload), ...(result?.last_id ? { last_id: result.last_id } : {}) } } : {}),
+      ...(deferred ? { payload: { ...resetWorkerRetryCount(task.payload), ...(result?.last_id ? { last_id: result.last_id } : {}), ...(Array.isArray(result?.retry_ids) ? { retry_ids: result.retry_ids } : {}) } } : {}),
       result,
       error_message: blocked ? result.reason : null,
       completed_at: deferred ? null : new Date().toISOString()
