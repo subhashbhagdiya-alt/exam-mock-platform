@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { isStaleRunningTask } from "../../../../lib/background-task-retry.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -34,7 +35,7 @@ export async function GET(request) {
     { count: tracks },
     { count: sources },
     { data: failedTasks },
-    { data: staleTasks }
+    { data: runningTasks }
   ] = await Promise.all([
     db.from("question_bank").select("*", { count: "exact", head: true }).eq("active", true).eq("verified", true),
     db.from("question_bank").select("*", { count: "exact", head: true }).eq("active", false).eq("verified", false).like("source_name", "ExamPrep weekly AI pattern batch%"),
@@ -42,23 +43,33 @@ export async function GET(request) {
     db.from("job_tracks").select("*", { count: "exact", head: true }).eq("active", true),
     db.from("exam_sources").select("*", { count: "exact", head: true }).eq("active", true),
     db.from("background_manager_tasks").select("id,task_type,status,created_at").eq("status", "failed").gte("created_at", recentCutoff).order("created_at", { ascending: false }).limit(10),
-    db.from("background_manager_tasks").select("id,task_type,status,started_at").eq("status", "running").lt("started_at", staleCutoff).limit(50)
+    db.from("background_manager_tasks").select("id,task_type,status,started_at,payload").eq("status", "running").order("started_at", { ascending: true }).limit(100)
   ]);
 
-  // A worker invocation has a hard 60-second runtime limit. Running tasks
-  // older than the 30-minute stale threshold cannot still be executing; return
-  // them to the queue while preserving payload/result checkpoints for safe resume.
-  const staleIds = (staleTasks || []).map(task => task.id);
-  const { data: recoveredStaleTasks, error: recoveryError } = staleIds.length
-    ? await db.from("background_manager_tasks").update({
-        status: "queued",
-        started_at: null,
-        completed_at: null,
-        error_message: "Recovered stale worker claim; saved task checkpoints were preserved for retry."
-      }).in("id", staleIds).eq("status", "running").lt("started_at", staleCutoff).select("id,task_type")
-    : { data: [], error: null };
-  if (recoveryError) {
-    return NextResponse.json({ error: "Stale task recovery failed: " + recoveryError.message }, { status: 500 });
+  const staleTasks = (runningTasks || []).filter(task =>
+    isStaleRunningTask(task, Date.now(), 30 * 60 * 1000)
+  );
+  // Compare the invocation timestamp during the update so a newly claimed task
+  // cannot be requeued by a stale snapshot from this manager run.
+  const recoveredStaleTasks = [];
+  for (const staleTask of staleTasks) {
+    let recoveryQuery = db.from("background_manager_tasks").update({
+      status: "queued",
+      completed_at: null,
+      error_message: "Recovered stale worker claim; saved task checkpoints were preserved for retry."
+    }).eq("id", staleTask.id).eq("status", "running");
+    if (staleTask.payload?.last_run_started_at) {
+      recoveryQuery = recoveryQuery.contains("payload", {
+        last_run_started_at: staleTask.payload.last_run_started_at
+      });
+    } else if (staleTask.started_at) {
+      recoveryQuery = recoveryQuery.eq("started_at", staleTask.started_at);
+    }
+    const { data: recovered, error: recoveryError } = await recoveryQuery.select("id,task_type");
+    if (recoveryError) {
+      return NextResponse.json({ error: "Stale task recovery failed: " + recoveryError.message }, { status: 500 });
+    }
+    recoveredStaleTasks.push(...(recovered || []));
   }
 
   const pendingQuestions = (questions || 0) + (stagedAiQuestions || 0);
