@@ -5066,3 +5066,10 @@ undefined
 .math-deep-explanation section{min-width:0;padding:13px;border:1px solid rgba(167,139,250,.2);border-radius:13px;background:rgba(139,92,246,.07);}
 .math-deep-explanation section h4{margin:0;font-size:.9rem;color:#c4b5fd;}
 @media(max-width:640px){.math-option-explanation{padding:11px;border-radius:11px;}.math-deep-explanation section{padding:11px;}}
+
+.review-math-options-list{display:grid;gap:9px;margin-top:10px;}
+.review-math-option{padding:11px 12px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:11px;background:rgba(8,10,18,.22);min-width:0;}
+.review-math-option.is-correct{border-color:rgba(52,211,153,.4);background:rgba(16,185,129,.07);}
+.review-math-option b{display:block;overflow-wrap:anywhere;}
+.review-math-option p{margin:6px 0 0;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
+@media(max-width:640px){.review-math-option{padding:10px;border-radius:10px;}}
