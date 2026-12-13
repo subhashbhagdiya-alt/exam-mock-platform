@@ -22,6 +22,9 @@ const passingReview = {
 const pass = evaluateQuestionQuality(question, passingReview);
 assert.equal(pass.score, 100);
 assert.equal(pass.auto_publish, true);
+const unverifiedOptions = evaluateQuestionQuality(question, { ...passingReview, option_explanations_verified: false });
+assert.equal(unverifiedOptions.auto_publish, false, "Every subject requires independent verification of all four option explanations.");
+assert.ok(unverifiedOptions.failed_checks.includes("all_option_explanations_verified"));
 assert.equal(pass.review_status, "auto_approved");
 assert.equal(AUTO_PUBLISH_SCORE, 95);
 
