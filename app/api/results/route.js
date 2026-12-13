@@ -185,7 +185,7 @@ export async function GET(request) {
     const privileged = getPrivilegedReadClient();
     if (!privileged) return NextResponse.json({ error: "Result review service is not configured" }, { status: 503 });
     const { data: questions, error: questionError } = await privileged.from("question_bank")
-      .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en")
+      .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
       .in("id", sourceIds).eq("exam_id", saved.exam_id);
     if (questionError) {
       console.error("results API: loading review questions failed", questionError.message);
@@ -197,7 +197,13 @@ export async function GET(request) {
       if (!question) return null;
       return { local_id: localId, question_id: question.id, subject: question.subject, topic: question.topic,
         question_hi: question.question_hi, question_en: question.question_en, options: question.options,
-        answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en };
+        answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en,
+        option_explanations_hi: Array.isArray(question.option_explanations_hi) ? question.option_explanations_hi : [],
+        option_explanations_en: Array.isArray(question.option_explanations_en) ? question.option_explanations_en : [],
+        solution_steps_hi: question.solution_steps_hi || "", solution_steps_en: question.solution_steps_en || "",
+        shortcut_hi: question.shortcut_hi || "", shortcut_en: question.shortcut_en || "",
+        vedic_trick_hi: question.vedic_trick_hi || "", vedic_trick_en: question.vedic_trick_en || "",
+        exam_tip_hi: question.exam_tip_hi || "", exam_tip_en: question.exam_tip_en || "" };
     }).filter(Boolean);
     return NextResponse.json({ data: saved, review_questions: reviewQuestions, review_available: reviewQuestions.length === Number(saved.total_questions) });
   }
