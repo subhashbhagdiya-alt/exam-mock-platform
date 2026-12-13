@@ -380,6 +380,18 @@ async function runOptionExplanationBackfill(task, db) {
   const selectIncompleteFields = "id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en";
   const isIncomplete = (value) => !Array.isArray(value) || value.length < 4
     || value.slice(0, 4).some((entry) => typeof entry !== "string" || !entry.trim());
+  const isIncompleteQuestion = (question) => {
+    const optionExplanationsMissing = isIncomplete(question.option_explanations_hi)
+      || isIncomplete(question.option_explanations_en);
+    if (optionExplanationsMissing) return true;
+    if (!isMathematicsQuestion(question)) return false;
+    // Math questions already given option explanations by earlier batches still
+    // need their worked solution, shortcut, exam tip, and bilingual Vedic fields.
+    return ["solution_steps_hi", "solution_steps_en", "shortcut_hi", "shortcut_en",
+      "vedic_trick_hi", "vedic_trick_en", "exam_tip_hi", "exam_tip_en"]
+      .some(field => typeof question[field] !== "string"
+        || (field !== "vedic_trick_hi" && field !== "vedic_trick_en" && !question[field].trim()));
+  };
 
   let batch = [];
   let hasMore = false;
@@ -394,9 +406,8 @@ async function runOptionExplanationBackfill(task, db) {
       .eq("verified", true);
     if (error) throw error;
     const byId = new Map((retryRows || []).map(question => [question.id, question]));
-    const incompleteById = new Map((retryRows || []).filter(question =>
-      isIncomplete(question.option_explanations_hi) || isIncomplete(question.option_explanations_en)
-    ).map(question => [question.id, question]));
+    const incompleteById = new Map((retryRows || []).filter(isIncompleteQuestion)
+      .map(question => [question.id, question]));
     batch = retryBatchIds.map(id => incompleteById.get(id)).filter(Boolean);
     resolvedRetryIds = retryBatchIds.filter(id => !byId.has(id) || !incompleteById.has(id));
     hasMore = retryIdsRemaining.length > 0;
@@ -411,9 +422,7 @@ async function runOptionExplanationBackfill(task, db) {
     const { data: scannedRows, error } = await query;
     if (error) throw error;
     const scanned = scannedRows || [];
-    const incompleteRows = scanned.filter(question =>
-      isIncomplete(question.option_explanations_hi) || isIncomplete(question.option_explanations_en)
-    );
+    const incompleteRows = scanned.filter(isIncompleteQuestion);
     batch = incompleteRows.slice(0, 5);
     hasMore = batch.length === 5 || scanned.length === 100;
     nextCursor = batch.length === 5
