@@ -95,7 +95,7 @@ const mathWithoutWork = evaluateOptionExplanationBackfill({ ...mathQuestion, sol
 assert.equal(mathWithoutWork.passed, true, "Do not block an option-only backfill because legacy math solution fields are absent.");
 const backfillMissing = evaluateOptionExplanationBackfill(question, question, {
   solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
-  stable_fact: true, option_explanations_verified: false,
+  stable_fact: false, option_explanations_verified: false,
 });
 assert.equal(backfillMissing.passed, false);
 assert.ok(backfillMissing.failed_checks.includes("all_option_explanations_verified"));
