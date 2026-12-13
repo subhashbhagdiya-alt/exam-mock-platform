@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWeeklyEvidence, dedupeGeneratedQuestions, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
 import { classifyWorkerFailure, resetWorkerRetryCount, MAX_TRANSIENT_PROVIDER_RETRIES } from "../../../../lib/background-task-retry.mjs";
 import { callAiJson, getAiConfig, missingAiKeyMessage } from "../../../../lib/ai-provider.mjs";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, getBackfillQuestionItems, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -455,14 +455,15 @@ async function runOptionExplanationBackfill(task, db) {
 
   const draftPrompt = [
     "You are writing answer explanations for an existing verified Indian competitive-exam question.",
-    "Return JSON only with items containing question_id, option_explanations_hi (four strings), and option_explanations_en (four strings).",
+    "Return JSON only as {\"items\":[{\"question_id\":\"exact input UUID\",\"option_explanations_hi\":[\"A\",\"B\",\"C\",\"D\"],\"option_explanations_en\":[\"A\",\"B\",\"C\",\"D\"]}]}. Do not use a different top-level array name.",
     "For each input, set question_id to the exact supplied question_id value. Never omit, alter, or substitute this ID. Return exactly one item for each input.",
     "Explain every option in original option order. For the correct option, explain why it is correct; for each of the other three, explain specifically why it is incorrect. Do not use generic filler. Use only the question, choices, supplied answer key and existing explanation. If the answer key or question is ambiguous, still provide a careful draft but do not claim certainty; a separate blind reviewer will decide whether it can be saved.",
     "Do not change the answer key, question text, options, score, or active/verified status.",
     "Questions: " + JSON.stringify(batch.map(question => ({ question_id: question.id, subject: question.subject, topic: question.topic, question_hi: question.question_hi, question_en: question.question_en, options: question.options, answer_index: question.answer_index, explanation_hi: question.explanation_hi, explanation_en: question.explanation_en })))
   ].join("\n");
   const generated = await callModel(ai, draftPrompt, 6500);
-  const generatedItems = Array.isArray(generated.items) ? generated.items : [];
+  const generatedShape = getBackfillQuestionItems(generated);
+  const generatedItems = generatedShape.items;
   const generatedById = new Map(generatedItems
     .map(item => [getBackfillQuestionId(item), item])
     .filter(([id]) => Boolean(id)));
@@ -520,7 +521,11 @@ async function runOptionExplanationBackfill(task, db) {
       passed: Boolean(evaluation?.quality.passed),
       failed_checks: failedChecks,
       reviewer_confidence: evaluation?.quality.reviewer_confidence || 0,
-      reviewer_reasoning: evaluation?.quality.reasoning || ""
+      reviewer_reasoning: evaluation?.quality.reasoning || "",
+      generation_array_key: generatedShape.key,
+      generated_item_count: generatedItems.length,
+      generated_item_keys: Object.keys(generatedItems[0] || {}).slice(0, 12),
+      matched_question_id_count: generatedById.size
     };
   });
   const previousDetails = Array.isArray(previous.awaiting_manual_review_details)

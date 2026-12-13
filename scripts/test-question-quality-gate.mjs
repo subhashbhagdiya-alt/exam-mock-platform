@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, getBackfillQuestionItems, AUTO_PUBLISH_SCORE } from "../lib/question-quality-gate.mjs";
 
 const question = {
   subject: "Reasoning",
@@ -83,7 +83,11 @@ assert.match(prompt, /option_explanations_verified/);
 
 assert.equal(getBackfillQuestionId({ question_id: "q-123" }), "q-123");
 assert.equal(getBackfillQuestionId({ id: "q-456" }), "q-456", "Accept the legacy id field returned by some model responses.");
+assert.equal(getBackfillQuestionId({ questionId: "q-789" }), "q-789");
 assert.equal(getBackfillQuestionId({}), null);
+assert.equal(getBackfillQuestionItems({ items: [{ id: "q-1" }] }).key, "items");
+assert.equal(getBackfillQuestionItems({ questions: [{ id: "q-2" }] }).key, "questions", "Accept the common questions array shape from JSON model responses.");
+assert.equal(getBackfillQuestionItems({ unexpected: [] }).items.length, 0);
 
 const backfillPass = evaluateOptionExplanationBackfill(question, question, {
   solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
