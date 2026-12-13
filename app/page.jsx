@@ -2195,7 +2195,17 @@ export default function HomePage() {
           correctIndex: correctDisplayedIndex,
           isCorrect: hasSelection && Number(originalAnswer) === Number(payload.answer_index),
           explanation_hi: payload.explanation_hi || "",
-          explanation_en: payload.explanation_en || ""
+          explanation_en: payload.explanation_en || "",
+          option_explanations_hi: Array.isArray(payload.option_explanations_hi) ? payload.option_explanations_hi : [],
+          option_explanations_en: Array.isArray(payload.option_explanations_en) ? payload.option_explanations_en : [],
+          solution_steps_hi: payload.solution_steps_hi || "",
+          solution_steps_en: payload.solution_steps_en || "",
+          shortcut_hi: payload.shortcut_hi || "",
+          shortcut_en: payload.shortcut_en || "",
+          vedic_trick_hi: payload.vedic_trick_hi || "",
+          vedic_trick_en: payload.vedic_trick_en || "",
+          exam_tip_hi: payload.exam_tip_hi || "",
+          exam_tip_en: payload.exam_tip_en || ""
         }
       }));
     } catch (error) {
@@ -2467,6 +2477,23 @@ export default function HomePage() {
               <p>{currentFeedback.selectedIndex === null ? qt("आपने इस सवाल का जवाब नहीं चुना।", "You did not select an answer.") : <>{qt("आपका जवाब:", "Your answer:")} {displayOptions[currentFeedback.selectedIndex]}</>}</p>
               <p className="instant-correct-answer">{qt("सही जवाब:", "Correct answer:")} {displayOptions[currentFeedback.correctIndex]}</p>
               <div className="instant-explanation"><b>{qt("समझिए क्यों", "Why this is correct")}</b><p>{(questionLanguage === "hi" ? currentFeedback.explanation_hi || currentFeedback.explanation_en : currentFeedback.explanation_en || currentFeedback.explanation_hi) || qt("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।", "A detailed explanation is not available for this question yet.")}</p></div>
+              {/\b(?:math|गणित|अंकगणित|quantitative aptitude|numerical ability)\b/i.test([q.subject,q.topic].filter(Boolean).join(" ")) && <div className="math-deep-explanation">
+                <h4>{qt("चारों विकल्पों का विश्लेषण","All four options explained")}</h4>
+                <div className="math-option-explanations">{displayOptions.map((option, displayIndex) => {
+                  const originalIndex = q.optionOrder?.[displayIndex] ?? displayIndex;
+                  const hiText = currentFeedback.option_explanations_hi?.[originalIndex] || "";
+                  const enText = currentFeedback.option_explanations_en?.[originalIndex] || "";
+                  const detail = questionLanguage === "hi" ? hiText || enText : enText || hiText;
+                  return <div key={q.id + "-why-" + displayIndex} className={"math-option-explanation " + (displayIndex === currentFeedback.correctIndex ? "is-correct" : "")}>
+                    <div><b>{String.fromCharCode(65 + displayIndex)}. {option}</b>{displayIndex === currentFeedback.correctIndex && <span>{qt("सही विकल्प","Correct")}</span>}</div>
+                    <p>{detail || qt("इस विकल्प का अलग explanation अभी प्रश्न-बैंक में उपलब्ध नहीं है।","A separate explanation for this option is not yet available in the question bank.")}</p>
+                  </div>;
+                })}</div>
+                {(currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en) && <section><h4>{qt("पूरा हल","Step-by-step solution")}</h4><p>{questionLanguage === "hi" ? currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en : currentFeedback.solution_steps_en || currentFeedback.solution_steps_hi}</p></section>}
+                {(currentFeedback.shortcut_hi || currentFeedback.shortcut_en) && <section><h4>{qt("जल्दी हल करने की ट्रिक","Quick exam shortcut")}</h4><p>{questionLanguage === "hi" ? currentFeedback.shortcut_hi || currentFeedback.shortcut_en : currentFeedback.shortcut_en || currentFeedback.shortcut_hi}</p></section>}
+                {(currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en) && <section><h4>{qt("वैदिक गणित","Vedic Maths")}</h4><p>{questionLanguage === "hi" ? currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en : currentFeedback.vedic_trick_en || currentFeedback.vedic_trick_hi}</p></section>}
+                {(currentFeedback.exam_tip_hi || currentFeedback.exam_tip_en) && <section><h4>{qt("परीक्षा टिप","Exam tip")}</h4><p>{questionLanguage === "hi" ? currentFeedback.exam_tip_hi || currentFeedback.exam_tip_en : currentFeedback.exam_tip_en || currentFeedback.exam_tip_hi}</p></section>}
+              </div>}
             </div>
           </div> : null}
           <div className="question-controls"><button className="secondary-button" disabled={current===0} onClick={() => setCurrent(c=>c-1)}><ChevronLeft size={17}/>{qt("पिछला","Previous")}</button><button className={"review-button " + (review.includes(q.id) ? "review-on" : "")} onClick={toggleReview}><Flag size={16}/>{review.includes(q.id) ? qt("रिव्यू हटाएँ","Unmark review") : qt("रिव्यू के लिए","Mark for review")}</button>{current < testQuestions.length-1 ? <button className="primary-button next-button" onClick={handleNextQuestion} disabled={answerFeedbackBusy}>{answerFeedbackBusy ? qt("जाँच हो रही है…","Checking…") : currentFeedback ? qt("अगला सवाल","Next question") : qt("उत्तर जाँचें","Check answer")}<ChevronRight size={17}/></button> : <button className="primary-button next-button" onClick={() => { if (!currentFeedback) { revealCurrentAnswer(); return; } setSubmitError(""); setShowSubmit(true); }} disabled={answerFeedbackBusy}>{answerFeedbackBusy ? qt("जाँच हो रही है…","Checking…") : currentFeedback ? qt("टेस्ट सबमिट करें","Submit test") : qt("उत्तर जाँचें","Check answer")}{currentFeedback ? <ArrowRight size={17}/> : <CheckCircle2 size={17}/>}</button>}</div></div>
