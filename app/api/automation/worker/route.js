@@ -363,6 +363,96 @@ async function runExistingDraftQualityReview(task, db) {
   };
 }
 
+async function runOptionExplanationBackfill(task, db) {
+  const ai = aiForThisRun();
+  if (!ai) return { blocked: true, reason: missingAiKeyMessage() + " Existing questions were not changed." };
+
+  const lastId = typeof task.payload?.last_id === "string" && /^[0-9a-f-]{36}$/i.test(task.payload.last_id)
+    ? task.payload.last_id : null;
+  let query = db.from("question_bank")
+    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty")
+    .eq("active", true)
+    .eq("verified", true)
+    .or("option_explanations_hi.eq.[],option_explanations_en.eq.[]")
+    .order("id", { ascending: true })
+    .limit(5);
+  if (lastId) query = query.gt("id", lastId);
+  const { data: batch, error } = await query;
+  if (error) throw error;
+
+  const previous = task.result || {};
+  if (!batch?.length) {
+    return {
+      deferred: false,
+      reviewed_total: Number(previous.reviewed_total || 0),
+      updated_total: Number(previous.updated_total || 0),
+      awaiting_manual_review_total: Number(previous.awaiting_manual_review_total || 0),
+      awaiting_manual_review_ids: Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : [],
+      remaining: 0,
+      note: "No more active verified questions with missing option explanations were found after the saved cursor."
+    };
+  }
+
+  const draftPrompt = [
+    "You are writing answer explanations for an existing verified Indian competitive-exam question.",
+    "Return JSON only: {\\"items\\":[{\\"question_id\\":\\"...\\",\\"option_explanations_hi\\":[\\"...\\",\\"...\\",\\"...\\",\\"...\\"],\\"option_explanations_en\\":[\\"...\\",\\"...\\",\\"...\\",\\"...\\"]}]}",
+    "Explain every option in original option order. For the correct option, explain why it is correct; for each of the other three, explain specifically why it is incorrect. Do not use generic filler. Use only the question, choices, supplied answer key and existing explanation. If the answer key or question is ambiguous, still provide a careful draft but do not claim certainty; a separate blind reviewer will decide whether it can be saved.",
+    "Do not change the answer key, question text, options, score, or active/verified status.",
+    "Questions: " + JSON.stringify(batch.map(q => ({ id:q.id, subject:q.subject, topic:q.topic, question_hi:q.question_hi, question_en:q.question_en, options:q.options, answer_index:q.answer_index, explanation_hi:q.explanation_hi, explanation_en:q.explanation_en })))
+  ].join("\\n");
+  const generated = await callModel(ai, draftPrompt, 6500);
+  const generatedById = new Map((Array.isArray(generated.items) ? generated.items : []).map(item => [item.question_id, item]));
+  const drafts = batch.map(q => {
+    const item = generatedById.get(q.id);
+    return item && Array.isArray(item.option_explanations_hi) && item.option_explanations_hi.length === 4
+      && Array.isArray(item.option_explanations_en) && item.option_explanations_en.length === 4
+      && [...item.option_explanations_hi, ...item.option_explanations_en].every(value => typeof value === "string" && value.trim() && value.length <= 900)
+      ? { ...q, option_explanations_hi:item.option_explanations_hi, option_explanations_en:item.option_explanations_en }
+      : null;
+  });
+  const validDrafts = drafts.filter(Boolean);
+  let verified = [];
+  if (validDrafts.length) {
+    const blind = await callModel(ai, buildBlindVerificationPrompt("ExamPre existing question bank", validDrafts), 5000);
+    const reviews = Array.isArray(blind.reviews) ? blind.reviews : [];
+    verified = validDrafts.filter((q, index) => {
+      const review = reviews.find(item => Number(item?.question_index) === index);
+      return Number(review?.solved_answer_index) === Number(q.answer_index)
+        && Number(review?.confidence) >= 95
+        && review?.ambiguous === false
+        && review?.option_explanations_verified === true;
+    });
+  }
+
+  for (const q of verified) {
+    const { error: updateError } = await db.from("question_bank")
+      .update({
+        option_explanations_hi: q.option_explanations_hi.map(value => value.trim()),
+        option_explanations_en: q.option_explanations_en.map(value => value.trim())
+      })
+      .eq("id", q.id).eq("active", true).eq("verified", true)
+      .or("option_explanations_hi.eq.[],option_explanations_en.eq.[]");
+    if (updateError) throw updateError;
+  }
+
+  const failedIds = batch.filter(q => !verified.some(v => v.id === q.id)).map(q => q.id);
+  const allFailed = [...new Set([...(Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : []), ...failedIds])];
+  return {
+    deferred: batch.length === 5,
+    reviewed_total: Number(previous.reviewed_total || 0) + batch.length,
+    updated_total: Number(previous.updated_total || 0) + verified.length,
+    awaiting_manual_review_total: allFailed.length,
+    awaiting_manual_review_ids: allFailed.slice(0, 5000),
+    batch_reviewed: batch.length,
+    batch_updated: verified.length,
+    batch_held_for_manual_review: failedIds.length,
+    remaining: batch.length === 5 ? "more rows may remain" : 0,
+    last_id: batch[batch.length - 1].id,
+    quality_gate_version: QUESTION_QUALITY_GATE_VERSION,
+    note: "Only rows whose option explanations passed independent blind verification were updated. Existing answer keys, question content, scoring, and active/verified flags were not changed."
+  };
+}
+
 async function runWeeklyExamAnalysis(task, db) {
   const ai = aiForThisRun();
   if (!ai) return { blocked: true, reason: missingAiKeyMessage() + " Weekly analysis and question generation did not run." };
@@ -569,6 +659,7 @@ export async function GET(request) {
     if (task.task_type === "question_bank_expansion") result = await generateCandidates(task, db);
     else if (task.task_type === "weekly_exam_analysis") result = await runWeeklyExamAnalysis(task, db);
     else if (task.task_type === "question_quality_review") result = await runExistingDraftQualityReview(task, db);
+    else if (task.task_type === "question_option_explanation_backfill") result = await runOptionExplanationBackfill(task, db);
     else if (task.task_type === "source_review") result = { note: "Source review task staged. Official source changes require verification before publication.", payload: task.payload };
     else if (task.task_type === "source_health") result = { note: "Source health alert recorded for follow-up.", payload: task.payload };
     else if (task.task_type === "security_review") {
