@@ -373,7 +373,7 @@ async function runOptionExplanationBackfill(task, db) {
   // short (<4) explanation arrays in JavaScript. PostgREST JSON equality filters
   // do not reliably cover all three cases.
   let query = db.from("question_bank")
-    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en")
+    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
     .eq("active", true)
     .eq("verified", true)
     .order("id", { ascending: true })
