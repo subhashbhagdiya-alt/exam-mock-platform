@@ -72,7 +72,7 @@ async function generateWeeklyDraft(ai, task, context, previousDraft = [], includ
   const need = target - previousDraft.length;
   const batchSize = 5;
   const requested = Math.min(batchSize, Math.max(need, 1));
-  const questionSchema = { subject: "...", topic: "...", question_hi: "...", question_en: "...", options: ["...", "...", "...", "..."], answer_index: 0, explanation_hi: "...", explanation_en: "...", difficulty: "easy|medium|hard" };
+  const questionSchema = { subject: "...", topic: "...", question_hi: "...", question_en: "...", options: ["...", "...", "...", "..."], answer_index: 0, explanation_hi: "...", explanation_en: "...", option_explanations_hi: ["...", "...", "...", "..."], option_explanations_en: ["...", "...", "...", "..."], solution_steps_hi: "...", solution_steps_en: "...", shortcut_hi: "...", shortcut_en: "...", vedic_trick_hi: "... or empty when not applicable", vedic_trick_en: "... or empty when not applicable", exam_tip_hi: "...", exam_tip_en: "...", difficulty: "easy|medium|hard" };
   const responseShape = includeAnalysis
     ? { analysis: { trend_summary: "...", subjects: [{ name: "...", weight_estimate: "...", evidence: "..." }], topic_breakdown: [{ subject: "...", topic: "...", priority: "high|medium|low", reason: "..." }], difficulty_breakdown: { easy: "...", medium: "...", hard: "..." }, confidence_notes: "...", source_evidence: [{ title: "...", url: "...", source_type: "official_syllabus|official_paper|other", what_it_supports: "..." }] }, questions: [questionSchema] }
     : { questions: [questionSchema] };
@@ -92,7 +92,7 @@ async function generateWeeklyDraft(ai, task, context, previousDraft = [], includ
     "Request only " + requested + " NEW questions in this resumable batch. Do not generate the full " + target + "-question target in one request.",
     evidenceLine,
     "Previously generated questions from this task (do not duplicate): " + previousLine,
-    "Do not claim to browse websites. Treat source URLs as metadata, not proof that their contents were inspected. Do not invent citations, paper contents, exact frequencies, official status, or guarantees. When authentic past-paper content is absent, say frequency estimates are weak. All generated questions are curated practice, not PYQs. Check each answer and explanation. Every question needs four distinct options, a 0-based answer_index, Hindi/English versions, and concise explanations. Avoid questions already present in the bank and vary difficulty."
+    "Do not claim to browse websites. Treat source URLs as metadata, not proof that their contents were inspected. Do not invent citations, paper contents, exact frequencies, official status, or guarantees. When authentic past-paper content is absent, say frequency estimates are weak. All generated questions are curated practice, not PYQs. Check each answer and explanation. Every question needs four distinct options, a 0-based answer_index, Hindi/English versions, and concise explanations. For every Mathematics/Maths/गणित/Quantitative Aptitude question, explain ALL FOUR options separately in both languages (why the correct option is correct and why each distractor is wrong), give a logically ordered step-by-step solution in both languages, one fast exam shortcut in both languages, and an exam tip in both languages. Add a Vedic Maths sutra/trick only when it genuinely applies; otherwise return empty strings. Check arithmetic independently and never invent a shortcut. Avoid questions already present in the bank and vary difficulty."
   ].join("\n");
   const parsed = await callModel(ai, prompt, includeAnalysis ? 7000 : 5000);
   if (includeAnalysis && (!parsed.analysis || typeof parsed.analysis.trend_summary !== "string" || !Array.isArray(parsed.analysis.topic_breakdown))) {
@@ -113,6 +113,16 @@ async function stageWeeklyExamQuestions(task, db, context, analysis, pool) {
     answer_index: q.answer_index,
     explanation_hi: q.explanation_hi.trim(),
     explanation_en: q.explanation_en.trim(),
+    option_explanations_hi: Array.isArray(q.option_explanations_hi) ? q.option_explanations_hi.map((value) => String(value).trim()) : [],
+    option_explanations_en: Array.isArray(q.option_explanations_en) ? q.option_explanations_en.map((value) => String(value).trim()) : [],
+    solution_steps_hi: q.solution_steps_hi || null,
+    solution_steps_en: q.solution_steps_en || null,
+    shortcut_hi: q.shortcut_hi || null,
+    shortcut_en: q.shortcut_en || null,
+    vedic_trick_hi: q.vedic_trick_hi || null,
+    vedic_trick_en: q.vedic_trick_en || null,
+    exam_tip_hi: q.exam_tip_hi || null,
+    exam_tip_en: q.exam_tip_en || null,
     difficulty: q.difficulty,
     source_type: "curated",
     source_year: new Date().getUTCFullYear(),
@@ -429,7 +439,7 @@ async function runWeeklyExamAnalysis(task, db) {
     }
 
     const reviewPrompt = [
-      "Independently review this batch of " + batch.length + " bilingual competitive-exam practice questions for factual correctness, correct answer index, ambiguity, translation agreement, and explanation accuracy.",
+      "Independently review this batch of " + batch.length + " bilingual competitive-exam practice questions for factual correctness, correct answer index, ambiguity, translation agreement, and explanation accuracy. For maths, verify all four option explanations, each calculation step, the shortcut, and any Vedic Maths sutra; correct any mismatch.",
       "Fix errors without adding or removing questions. Return JSON only: {\"questions\":[same question schema]}.",
       "Do not label any question official or PYQ. If a fact is uncertain, replace that question with a reliable syllabus-level question.",
       "Exam: " + context.exam.name + ". Candidates: " + JSON.stringify(batch)
