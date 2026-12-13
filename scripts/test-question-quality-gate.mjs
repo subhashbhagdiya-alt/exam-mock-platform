@@ -58,10 +58,19 @@ const missingReview = evaluateQuestionQuality(question, null);
 assert.equal(missingReview.auto_publish, false);
 assert.equal(missingReview.score, 25);
 
-const prompt = buildBlindVerificationPrompt("SSC CHSL", [question]);
+const mathQuestion = { ...question, subject: "Mathematics", topic: "Percentage", option_explanations_hi: ["A गलत", "B गलत", "C सही", "D गलत"], option_explanations_en: ["A wrong", "B wrong", "C right", "D wrong"], solution_steps_hi: "चरण 1", solution_steps_en: "Step 1", shortcut_hi: "शॉर्टकट", shortcut_en: "Shortcut", vedic_trick_hi: "", vedic_trick_en: "", exam_tip_hi: "टिप", exam_tip_en: "Tip" };
+const mathPass = evaluateQuestionQuality(mathQuestion, { ...passingReview, option_explanations_verified: true, math_solution_verified: true });
+assert.equal(mathPass.auto_publish, true);
+const mathUnverified = evaluateQuestionQuality(mathQuestion, passingReview);
+assert.equal(mathUnverified.auto_publish, false);
+assert.equal(mathUnverified.checks.all_option_explanations_verified, false);
+
+const prompt = buildBlindVerificationPrompt("SSC CHSL", [question, mathQuestion]);
 assert.match(prompt, /NO answer key/);
 assert.match(prompt, /NO explanation/);
 assert.doesNotMatch(prompt, /"answer_index"/);
 assert.doesNotMatch(prompt, /"explanation_hi"/);
+assert.match(prompt, /option_explanations_hi/);
+assert.match(prompt, /option_explanations_verified/);
 
 console.log("AI question quality gate tests passed.");
