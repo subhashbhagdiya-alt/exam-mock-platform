@@ -66,8 +66,8 @@ assert.equal(mathUnverified.auto_publish, false);
 assert.equal(mathUnverified.checks.all_option_explanations_verified, false);
 
 const prompt = buildBlindVerificationPrompt("SSC CHSL", [question, mathQuestion]);
-assert.match(prompt, /NO answer key/);
-assert.match(prompt, /NO explanation/);
+assert.match(prompt, /NO answer_index/);
+assert.match(prompt, /NO generic explanation/);
 assert.doesNotMatch(prompt, /"answer_index"/);
 assert.doesNotMatch(prompt, /"explanation_hi"/);
 assert.match(prompt, /option_explanations_hi/);
