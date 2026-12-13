@@ -15,6 +15,10 @@ const valid = {
 
 assert.equal(validateGeneratedQuestion(valid), true);
 assert.equal(isMathematicsQuestion({ subject: "गणित" }), true);
+assert.equal(isMathematicsQuestion({ subject: "Quantitative Aptitude", topic: "प्रतिशत" }), true);
+assert.equal(isMathematicsQuestion({ subject: "सामान्य योग्यता", topic: "लाभ और हानि" }), true);
+assert.equal(isMathematicsQuestion({ subject: "गणित", topic: "चक्रवृद्धि ब्याज" }), true);
+assert.equal(isMathematicsQuestion({ subject: "सामान्य ज्ञान", topic: "भारतीय संविधान" }), false);
 const validMath = { ...valid, subject: "Mathematics", topic: "Percentage", option_explanations_hi: ["क्यों A गलत है", "क्यों B गलत है", "यह सही है", "क्यों D गलत है"], option_explanations_en: ["Why A is wrong", "Why B is wrong", "This is correct", "Why D is wrong"], solution_steps_hi: "चरण 1: ...", solution_steps_en: "Step 1: ...", shortcut_hi: "तेज तरीका ...", shortcut_en: "Fast method ...", vedic_trick_hi: "", vedic_trick_en: "", exam_tip_hi: "पहले प्रतिशत पहचानें।", exam_tip_en: "Identify the percentage first." };
 assert.equal(validateGeneratedQuestion(validMath), true);
 assert.equal(validateGeneratedQuestion({ ...validMath, option_explanations_hi: ["केवल एक"] }), false);
