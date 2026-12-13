@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWeeklyEvidence, dedupeGeneratedQuestions, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
 import { classifyWorkerFailure, resetWorkerRetryCount, MAX_TRANSIENT_PROVIDER_RETRIES } from "../../../../lib/background-task-retry.mjs";
 import { callAiJson, getAiConfig, missingAiKeyMessage } from "../../../../lib/ai-provider.mjs";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, getBackfillQuestionId, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
