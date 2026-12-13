@@ -474,8 +474,8 @@ async function runOptionExplanationBackfill(task, db) {
     const mathFieldsValid = !mathQuestion || (
       ["solution_steps_hi", "solution_steps_en", "shortcut_hi", "shortcut_en", "exam_tip_hi", "exam_tip_en"]
         .every(field => typeof item?.[field] === "string" && item[field].trim() && item[field].length <= 2400)
-      && ((typeof item?.vedic_trick_hi === "string" && item.vedic_trick_hi.trim())
-        === (typeof item?.vedic_trick_en === "string" && item.vedic_trick_en.trim()))
+      && (Boolean(typeof item?.vedic_trick_hi === "string" && item.vedic_trick_hi.trim())
+        === Boolean(typeof item?.vedic_trick_en === "string" && item.vedic_trick_en.trim()))
       && (typeof item?.vedic_trick_hi === "string")
       && (typeof item?.vedic_trick_en === "string")
     );
