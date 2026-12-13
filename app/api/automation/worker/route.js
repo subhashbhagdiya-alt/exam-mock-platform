@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWeeklyEvidence, dedupeGeneratedQuestions, normalizeQuestionText, takeWeeklyReviewBatch, validateGeneratedQuestion } from "../../../../lib/weekly-exam-analysis.mjs";
 import { classifyWorkerFailure, resetWorkerRetryCount, MAX_TRANSIENT_PROVIDER_RETRIES } from "../../../../lib/background-task-retry.mjs";
 import { callAiJson, getAiConfig, missingAiKeyMessage } from "../../../../lib/ai-provider.mjs";
-import { buildBlindVerificationPrompt, evaluateQuestionQuality, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
+import { buildBlindVerificationPrompt, evaluateQuestionQuality, evaluateOptionExplanationBackfill, QUESTION_QUALITY_GATE_VERSION } from "../../../../lib/question-quality-gate.mjs";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -373,7 +373,7 @@ async function runOptionExplanationBackfill(task, db) {
   // short (<4) explanation arrays in JavaScript. PostgREST JSON equality filters
   // do not reliably cover all three cases.
   let query = db.from("question_bank")
-    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en")
+    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
     .eq("active", true)
     .eq("verified", true)
     .order("id", { ascending: true })
@@ -427,18 +427,21 @@ async function runOptionExplanationBackfill(task, db) {
       : null;
   });
   const validDrafts = drafts.filter(Boolean);
-  let verified = [];
+  let reviews = [];
   if (validDrafts.length) {
     const blind = await callModel(ai, buildBlindVerificationPrompt("ExamPre existing question bank", validDrafts), 5000);
-    const reviews = Array.isArray(blind.reviews) ? blind.reviews : [];
-    verified = validDrafts.filter((q, index) => {
-      const review = reviews.find(item => Number(item?.question_index) === index);
-      return Number(review?.solved_answer_index) === Number(q.answer_index)
-        && Number(review?.confidence) >= 95
-        && review?.ambiguous === false
-        && review?.option_explanations_verified === true;
-    });
+    reviews = Array.isArray(blind.reviews) ? blind.reviews : [];
   }
+
+  const evaluations = validDrafts.map((q, index) => {
+    const review = reviews.find(item => Number(item?.question_index) === index) || null;
+    return {
+      question: q,
+      review,
+      quality: evaluateOptionExplanationBackfill(q, q, review)
+    };
+  });
+  const verified = evaluations.filter(item => item.quality.passed).map(item => item.question);
 
   for (const q of verified) {
     const { error: updateError } = await db.from("question_bank")
@@ -452,6 +455,23 @@ async function runOptionExplanationBackfill(task, db) {
 
   const failedIds = batch.filter(q => !verified.some(v => v.id === q.id)).map(q => q.id);
   const allFailed = [...new Set([...(Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : []), ...failedIds])];
+  const batchDiagnostics = batch.map(question => {
+    const evaluation = evaluations.find(item => item.question.id === question.id);
+    return {
+      question_id: question.id,
+      passed: Boolean(evaluation?.quality.passed),
+      failed_checks: evaluation?.quality.failed_checks || ["draft_generation_or_review_missing"],
+      reviewer_confidence: evaluation?.quality.reviewer_confidence || 0,
+      reviewer_reasoning: evaluation?.quality.reasoning || ""
+    };
+  });
+  const previousDetails = Array.isArray(previous.awaiting_manual_review_details)
+    ? previous.awaiting_manual_review_details : [];
+  const heldDetails = [
+    ...previousDetails,
+    ...batchDiagnostics.filter(item => !item.passed)
+  ];
+  const uniqueHeldDetails = [...new Map(heldDetails.map(item => [item.question_id, item])).values()].slice(-5000);
   return {
     deferred: hasMore,
     last_id: hasMore ? nextCursor : undefined,
@@ -459,12 +479,14 @@ async function runOptionExplanationBackfill(task, db) {
     updated_total: Number(previous.updated_total || 0) + verified.length,
     awaiting_manual_review_total: allFailed.length,
     awaiting_manual_review_ids: allFailed.slice(0, 5000),
+    awaiting_manual_review_details: uniqueHeldDetails,
     batch_reviewed: batch.length,
     batch_updated: verified.length,
     batch_held_for_manual_review: failedIds.length,
+    batch_diagnostics: batchDiagnostics,
     remaining: batch.length === 5 ? "more rows may remain" : 0,
-    quality_gate_version: QUESTION_QUALITY_GATE_VERSION,
-    note: "Only rows whose option explanations passed independent blind verification were updated. Existing answer keys, question content, scoring, and active/verified flags were not changed."
+    quality_gate_version: QUESTION_QUALITY_GATE_VERSION + "-backfill",
+    note: "Only rows whose explanations passed independent answer, translation, ambiguity, stability, and option-level verification were updated. The task result preserves per-question failed checks for manual follow-up. Existing answer keys, question content, scoring, and active/verified flags were not changed."
   };
 }
 
