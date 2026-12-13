@@ -1998,7 +1998,10 @@ export default function HomePage() {
   }
   function startTest() {
     setAuthMessage("");
-    const readySelectedExam = selectedTrackData?.exam_slug && selectedTrackData?.question_bank_ready;
+    // Dashboard can start the default exam before the job-track catalog has been opened/loaded.
+    const readySelectedExam = selectedTrackData
+      ? Boolean(selectedTrackData.exam_slug && selectedTrackData.question_bank_ready)
+      : Boolean(selectedExam);
     if (!readySelectedExam) {
       setAuthMessage(t("पहले READY परीक्षा चुनें।","Choose a READY exam first."));
       return;
