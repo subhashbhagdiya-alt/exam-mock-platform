@@ -369,27 +369,43 @@ async function runOptionExplanationBackfill(task, db) {
 
   const lastId = typeof task.payload?.last_id === "string" && /^[0-9a-f-]{36}$/i.test(task.payload.last_id)
     ? task.payload.last_id : null;
+  // Scan active verified rows in stable ID order, then detect NULL, empty, and
+  // short (<4) explanation arrays in JavaScript. PostgREST JSON equality filters
+  // do not reliably cover all three cases.
   let query = db.from("question_bank")
-    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty")
+    .select("id,subject,topic,question_hi,question_en,options,answer_index,explanation_hi,explanation_en,difficulty,option_explanations_hi,option_explanations_en")
     .eq("active", true)
     .eq("verified", true)
-    .or("option_explanations_hi.eq.[],option_explanations_en.eq.[]")
     .order("id", { ascending: true })
-    .limit(5);
+    .limit(100);
   if (lastId) query = query.gt("id", lastId);
-  const { data: batch, error } = await query;
+  const { data: scannedRows, error } = await query;
   if (error) throw error;
 
   const previous = task.result || {};
-  if (!batch?.length) {
+  const scanned = scannedRows || [];
+  const isIncomplete = (value) => !Array.isArray(value) || value.length < 4
+    || value.slice(0, 4).some((entry) => typeof entry !== "string" || !entry.trim());
+  const incompleteRows = scanned.filter((q) =>
+    isIncomplete(q.option_explanations_hi) || isIncomplete(q.option_explanations_en)
+  );
+  const batch = incompleteRows.slice(0, 5);
+  const hasMore = batch.length === 5 || scanned.length === 100;
+  const nextCursor = batch.length === 5
+    ? batch[4].id
+    : (scanned.length ? scanned[scanned.length - 1].id : lastId);
+  if (!batch.length) {
     return {
-      deferred: false,
+      deferred: hasMore,
+      last_id: hasMore ? nextCursor : undefined,
       reviewed_total: Number(previous.reviewed_total || 0),
       updated_total: Number(previous.updated_total || 0),
       awaiting_manual_review_total: Number(previous.awaiting_manual_review_total || 0),
       awaiting_manual_review_ids: Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : [],
-      remaining: 0,
-      note: "No more active verified questions with missing option explanations were found after the saved cursor."
+      remaining: hasMore ? "scanning remaining active verified rows" : 0,
+      note: hasMore
+        ? "This scan contained no incomplete rows; the worker will continue from the last scanned ID."
+        : "No more active verified questions with missing or incomplete option explanations were found."
     };
   }
 
@@ -438,7 +454,8 @@ async function runOptionExplanationBackfill(task, db) {
   const failedIds = batch.filter(q => !verified.some(v => v.id === q.id)).map(q => q.id);
   const allFailed = [...new Set([...(Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : []), ...failedIds])];
   return {
-    deferred: batch.length === 5,
+    deferred: hasMore,
+    last_id: hasMore ? nextCursor : undefined,
     reviewed_total: Number(previous.reviewed_total || 0) + batch.length,
     updated_total: Number(previous.updated_total || 0) + verified.length,
     awaiting_manual_review_total: allFailed.length,
@@ -447,7 +464,6 @@ async function runOptionExplanationBackfill(task, db) {
     batch_updated: verified.length,
     batch_held_for_manual_review: failedIds.length,
     remaining: batch.length === 5 ? "more rows may remain" : 0,
-    last_id: batch[batch.length - 1].id,
     quality_gate_version: QUESTION_QUALITY_GATE_VERSION,
     note: "Only rows whose option explanations passed independent blind verification were updated. Existing answer keys, question content, scoring, and active/verified flags were not changed."
   };
