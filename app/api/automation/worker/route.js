@@ -753,11 +753,19 @@ export async function GET(request) {
   const task = urgentTask || resumedTask;
   if (!task) return NextResponse.json({ ok: true, processed: false, message: "No queued task." });
 
+  const runStartedAt = new Date().toISOString();
+  const claimedPayload = { ...(task.payload || {}), last_run_started_at: runStartedAt };
   const { data: claimedRows, error: markError } = await db.from("background_manager_tasks").update({
-    status: "running", started_at: task.started_at ?? new Date().toISOString(), error_message: null
+    status: "running",
+    started_at: task.started_at ?? runStartedAt,
+    payload: claimedPayload,
+    error_message: null
   }).eq("id", task.id).eq("status", "queued").select("id");
   if (markError) return NextResponse.json({ error: markError.message }, { status: 500 });
   if (!claimedRows?.length) return NextResponse.json({ ok: true, processed: false, message: "Task was claimed by another worker." });
+  // Keep the current invocation timestamp in the in-memory task so deferred and
+  // failure checkpoints preserve it for the manager's stale-run detection.
+  task.payload = claimedPayload;
 
   try {
     let result;
