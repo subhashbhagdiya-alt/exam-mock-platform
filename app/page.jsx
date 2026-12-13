@@ -1890,10 +1890,9 @@ export default function HomePage() {
   async function runTest() {
     setAuthMessage("");
     if (!user) setAuthMessage(t("बिना लॉगिन अभ्यास मोड: टेस्ट शुरू हो रहा है। रिज़ल्ट इसी डिवाइस पर सेव होगा।","Guest practice mode: the test is starting without login. Your result will be saved on this device."));
-    if (questionLoadError) { setAuthMessage(questionLoadError); return; }
     if (questionBankLoading) { setAuthMessage(t("सवाल अभी लोड हो रहे हैं। एक सेकंड रुककर फिर दबाएँ।","Questions are still loading. Wait a second and tap again.")); return; }
-    const readyCount = Number(availableQuestionCount || 0);
-    if (!readyCount) { setAuthMessage(t("इस परीक्षा के verified सवाल अभी उपलब्ध नहीं हैं।","Verified questions are not available for this exam yet.")); return; }
+    // Availability metadata can fail independently; let the authoritative POST request decide whether questions are available.
+    const readyCount = Math.max(1, Number(availableQuestionCount || practiceQuestionCount || 10));
     const requestedCount = Math.min(Number(practiceQuestionCount || 10), readyCount);
     setAnswers({}); setReview([]); setCurrent(0); setSeconds(0); setResult(null); setReviewAnswers({}); setLearningReviews({}); setAnswerFeedbackError(""); setTestSessionId(""); setTestSessionKey(""); setShowSubmit(false); setTestQuestions([]);
     try {
@@ -2000,7 +1999,7 @@ export default function HomePage() {
   function startTest() {
     setAuthMessage("");
     const readySelectedExam = selectedTrackData?.exam_slug && selectedTrackData?.question_bank_ready;
-    if (!readySelectedExam || !availableQuestionCount) {
+    if (!readySelectedExam) {
       setAuthMessage(t("पहले READY परीक्षा चुनें।","Choose a READY exam first."));
       return;
     }
@@ -2486,17 +2485,7 @@ export default function HomePage() {
               <p className="instant-correct-answer">{qt("सही जवाब:", "Correct answer:")} {displayOptions[currentFeedback.correctIndex]}</p>
               <div className="instant-explanation"><b>{qt("समझिए क्यों", "Why this is correct")}</b><p>{(questionLanguage === "hi" ? currentFeedback.explanation_hi || currentFeedback.explanation_en : currentFeedback.explanation_en || currentFeedback.explanation_hi) || qt("इस सवाल की विस्तृत व्याख्या अभी उपलब्ध नहीं है।", "A detailed explanation is not available for this question yet.")}</p></div>
               <div className="math-deep-explanation">
-                <h4>{qt("चारों विकल्पों का विश्लेषण","All four options explained")}</h4>
-                <div className="math-option-explanations">{displayOptions.map((option, displayIndex) => {
-                  const originalIndex = q.optionOrder?.[displayIndex] ?? displayIndex;
-                  const hiText = currentFeedback.option_explanations_hi?.[originalIndex] || "";
-                  const enText = currentFeedback.option_explanations_en?.[originalIndex] || "";
-                  const detail = questionLanguage === "hi" ? hiText || enText : enText || hiText;
-                  return <div key={q.id + "-why-" + displayIndex} className={"math-option-explanation " + (displayIndex === currentFeedback.correctIndex ? "is-correct" : "")}>
-                    <div><b>{String.fromCharCode(65 + displayIndex)}. {option}</b>{displayIndex === currentFeedback.correctIndex && <span>{qt("सही विकल्प","Correct")}</span>}</div>
-                    <p>{detail || qt("इस विकल्प का अलग explanation अभी प्रश्न-बैंक में उपलब्ध नहीं है।","A separate explanation for this option is not yet available in the question bank.")}</p>
-                  </div>;
-                })}</div>
+                <h4>{qt("सही उत्तर का हल","Correct answer explanation")}</h4>
                 {(currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en) && <section><h4>{qt("पूरा हल","Step-by-step solution")}</h4><p>{questionLanguage === "hi" ? currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en : currentFeedback.solution_steps_en || currentFeedback.solution_steps_hi}</p></section>}
                 {(currentFeedback.shortcut_hi || currentFeedback.shortcut_en) && <section><h4>{qt("जल्दी हल करने की ट्रिक","Quick exam shortcut")}</h4><p>{questionLanguage === "hi" ? currentFeedback.shortcut_hi || currentFeedback.shortcut_en : currentFeedback.shortcut_en || currentFeedback.shortcut_hi}</p></section>}
                 {(currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en) && <section><h4>{qt("वैदिक गणित","Vedic Maths")}</h4><p>{questionLanguage === "hi" ? currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en : currentFeedback.vedic_trick_en || currentFeedback.vedic_trick_hi}</p></section>}
