@@ -90,7 +90,9 @@ const backfillMath = evaluateOptionExplanationBackfill(mathQuestion, mathQuestio
   solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
   stable_fact: true, option_explanations_verified: true, math_solution_verified: true,
 });
-assert.equal(backfillMath.passed, true, "Math backfill must also verify its solution.");
+assert.equal(backfillMath.passed, true, "Math backfill must also verify its solution when solution fields exist.");
+const mathWithoutWork = evaluateOptionExplanationBackfill({ ...mathQuestion, solution_steps_hi: "", solution_steps_en: "", shortcut_hi: "", shortcut_en: "", exam_tip_hi: "", exam_tip_en: "" }, { ...mathQuestion, solution_steps_hi: "", solution_steps_en: "", shortcut_hi: "", shortcut_en: "", exam_tip_hi: "", exam_tip_en: "" }, { solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false, stable_fact: true, option_explanations_verified: true });
+assert.equal(mathWithoutWork.passed, true, "Do not block an option-only backfill because legacy math solution fields are absent.");
 const backfillMissing = evaluateOptionExplanationBackfill(question, question, {
   solved_answer_index: 2, confidence: 99, translation_agrees: true, ambiguous: false,
   stable_fact: true, option_explanations_verified: false,
