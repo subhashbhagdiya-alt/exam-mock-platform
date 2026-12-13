@@ -42,8 +42,24 @@ export async function GET(request) {
     db.from("job_tracks").select("*", { count: "exact", head: true }).eq("active", true),
     db.from("exam_sources").select("*", { count: "exact", head: true }).eq("active", true),
     db.from("background_manager_tasks").select("id,task_type,status,created_at").eq("status", "failed").gte("created_at", recentCutoff).order("created_at", { ascending: false }).limit(10),
-    db.from("background_manager_tasks").select("id,task_type,status,started_at").eq("status", "running").lt("started_at", staleCutoff).limit(10)
+    db.from("background_manager_tasks").select("id,task_type,status,started_at").eq("status", "running").lt("started_at", staleCutoff).limit(50)
   ]);
+
+  // A worker invocation has a hard 60-second runtime limit. Running tasks
+  // older than the 30-minute stale threshold cannot still be executing; return
+  // them to the queue while preserving payload/result checkpoints for safe resume.
+  const staleIds = (staleTasks || []).map(task => task.id);
+  const { data: recoveredStaleTasks, error: recoveryError } = staleIds.length
+    ? await db.from("background_manager_tasks").update({
+        status: "queued",
+        started_at: null,
+        completed_at: null,
+        error_message: "Recovered stale worker claim; saved task checkpoints were preserved for retry."
+      }).in("id", staleIds).eq("status", "running").lt("started_at", staleCutoff).select("id,task_type")
+    : { data: [], error: null };
+  if (recoveryError) {
+    return NextResponse.json({ error: "Stale task recovery failed: " + recoveryError.message }, { status: 500 });
+  }
 
   const pendingQuestions = (questions || 0) + (stagedAiQuestions || 0);
   if (pendingQuestions < 500) {
@@ -95,7 +111,8 @@ export async function GET(request) {
       active_tracks: tracks || 0,
       active_sources: sources || 0,
       failed_tasks_last_24h: (failedTasks || []).length,
-      stale_running_tasks_over_30m: (staleTasks || []).length
+      stale_running_tasks_over_30m: (staleTasks || []).length,
+      stale_tasks_recovered: (recoveredStaleTasks || []).length
     },
     tasks_created: inserted?.length || 0,
     tasks_considered: tasks.length,
