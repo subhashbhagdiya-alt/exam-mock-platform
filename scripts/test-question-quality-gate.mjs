@@ -10,16 +10,21 @@ const question = {
   answer_index: 2,
   explanation_hi: "हर संख्या पिछली संख्या की दोगुनी है, इसलिए अगली संख्या 32 है।",
   explanation_en: "Each number doubles, so the next number is 32.",
+  option_explanations_hi: ["24 नियम से मेल नहीं खाता।", "30 नियम से मेल नहीं खाता।", "16 का दोगुना 32 है।", "34 नियम से मेल नहीं खाता।"],
+  option_explanations_en: ["24 does not follow the rule.", "30 does not follow the rule.", "16 doubled is 32.", "34 does not follow the rule."],
   difficulty: "easy",
 };
 const passingReview = {
   solved_answer_index: 2, confidence: 99, translation_agrees: true,
-  ambiguous: false, stable_fact: true, reasoning: "Each term doubles.",
+  ambiguous: false, stable_fact: true, option_explanations_verified: true, reasoning: "Each term doubles; all choices checked.",
 };
 
 const pass = evaluateQuestionQuality(question, passingReview);
 assert.equal(pass.score, 100);
 assert.equal(pass.auto_publish, true);
+const unverifiedOptions = evaluateQuestionQuality(question, { ...passingReview, option_explanations_verified: false });
+assert.equal(unverifiedOptions.auto_publish, false, "Every subject requires independent verification of all four option explanations.");
+assert.ok(unverifiedOptions.failed_checks.includes("all_option_explanations_verified"));
 assert.equal(pass.review_status, "auto_approved");
 assert.equal(AUTO_PUBLISH_SCORE, 95);
 
@@ -41,6 +46,8 @@ const englishLanguageQuestion = {
   question_en: "Choose the synonym of 'Rapid'.",
   options: ["Slow", "Swift", "Weak", "Late"],
   answer_index: 1,
+  option_explanations_hi: ["Slow का अर्थ तेज नहीं है।", "Swift का अर्थ तेज है।", "Weak का अर्थ कमजोर है।", "Late का अर्थ देर से है।"],
+  option_explanations_en: ["Slow is the opposite of rapid.", "Swift means rapid.", "Weak describes strength, not speed.", "Late describes timing, not speed."],
 };
 const englishLanguagePass = evaluateQuestionQuality(englishLanguageQuestion, {
   ...passingReview,
@@ -61,7 +68,7 @@ assert.equal(missingReview.score, 25);
 const mathQuestion = { ...question, subject: "Mathematics", topic: "Percentage", option_explanations_hi: ["A गलत", "B गलत", "C सही", "D गलत"], option_explanations_en: ["A wrong", "B wrong", "C right", "D wrong"], solution_steps_hi: "चरण 1", solution_steps_en: "Step 1", shortcut_hi: "शॉर्टकट", shortcut_en: "Shortcut", vedic_trick_hi: "", vedic_trick_en: "", exam_tip_hi: "टिप", exam_tip_en: "Tip" };
 const mathPass = evaluateQuestionQuality(mathQuestion, { ...passingReview, option_explanations_verified: true, math_solution_verified: true });
 assert.equal(mathPass.auto_publish, true);
-const mathUnverified = evaluateQuestionQuality(mathQuestion, passingReview);
+const mathUnverified = evaluateQuestionQuality(mathQuestion, { ...passingReview, option_explanations_verified: false });
 assert.equal(mathUnverified.auto_publish, false);
 assert.equal(mathUnverified.checks.all_option_explanations_verified, false);
 

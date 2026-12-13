@@ -10,10 +10,14 @@ const valid = {
   answer_index: 2,
   explanation_hi: "हर संख्या पिछली संख्या की दोगुनी है, इसलिए अगली संख्या 32 है।",
   explanation_en: "Each number doubles, so the next number is 32.",
+  option_explanations_hi: ["24 नियम से मेल नहीं खाता।", "30 नियम से मेल नहीं खाता।", "16 का दोगुना 32 है।", "34 नियम से मेल नहीं खाता।"],
+  option_explanations_en: ["24 does not follow the rule.", "30 does not follow the rule.", "16 doubled is 32.", "34 does not follow the rule."],
   difficulty: "easy",
 };
 
 assert.equal(validateGeneratedQuestion(valid), true);
+assert.equal(validateGeneratedQuestion({ ...valid, option_explanations_hi: [] }), false, "Every subject must explain all four Hindi options.");
+assert.equal(validateGeneratedQuestion({ ...valid, option_explanations_en: [] }), false, "Every subject must explain all four English options.");
 assert.equal(isMathematicsQuestion({ subject: "गणित" }), true);
 assert.equal(isMathematicsQuestion({ subject: "Quantitative Aptitude", topic: "प्रतिशत" }), true);
 assert.equal(isMathematicsQuestion({ subject: "सामान्य योग्यता", topic: "लाभ और हानि" }), true);
