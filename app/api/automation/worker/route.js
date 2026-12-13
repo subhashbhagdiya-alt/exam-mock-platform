@@ -395,7 +395,7 @@ async function runOptionExplanationBackfill(task, db) {
 
   const draftPrompt = [
     "You are writing answer explanations for an existing verified Indian competitive-exam question.",
-    `Return JSON only: {"items":[{"question_id":"...","option_explanations_hi":["...","...","...","..."],"option_explanations_en":["...","...","...","..."]}]}`,
+    "Return JSON only with items containing question_id, option_explanations_hi (four strings), and option_explanations_en (four strings).",
     "Explain every option in original option order. For the correct option, explain why it is correct; for each of the other three, explain specifically why it is incorrect. Do not use generic filler. Use only the question, choices, supplied answer key and existing explanation. If the answer key or question is ambiguous, still provide a careful draft but do not claim certainty; a separate blind reviewer will decide whether it can be saved.",
     "Do not change the answer key, question text, options, score, or active/verified status.",
     "Questions: " + JSON.stringify(batch.map(q => ({ id:q.id, subject:q.subject, topic:q.topic, question_hi:q.question_hi, question_en:q.question_en, options:q.options, answer_index:q.answer_index, explanation_hi:q.explanation_hi, explanation_en:q.explanation_en })))
