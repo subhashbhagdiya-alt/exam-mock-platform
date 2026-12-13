@@ -5052,3 +5052,17 @@ undefined
 .test-content .question-meta>*{min-width:0;max-width:100%;}
 .test-content .question-meta .subject-chip,.test-content .question-meta .topic-chip,.test-content .question-meta .source-chip{white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.35;}
 @media(max-width:600px){.test-content .question-meta{gap:7px;}.test-content .question-meta .topic-chip{max-width:min(100%,180px);font-size:9px;}.test-content .question-meta .source-chip{font-size:9px;padding:6px 8px;}}
+
+/* Deep mathematics answer review: four options plus worked method and exam shortcuts. */
+.math-deep-explanation{display:grid;gap:13px;margin-top:14px;min-width:0;}
+.math-deep-explanation>h4{margin:0;font-size:.98rem;color:var(--text,#f4f4f5);}
+.math-option-explanations{display:grid;gap:9px;}
+.math-option-explanation{min-width:0;padding:12px 13px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(8,10,18,.24);}
+.math-option-explanation.is-correct{border-color:rgba(52,211,153,.42);background:rgba(16,185,129,.08);}
+.math-option-explanation>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.math-option-explanation>div b{font-size:.91rem;overflow-wrap:anywhere;}
+.math-option-explanation>div span{flex:0 0 auto;font-size:.72rem;font-weight:700;color:#6ee7b7;}
+.math-option-explanation p,.math-deep-explanation section p{margin:7px 0 0;line-height:1.72;white-space:pre-wrap;overflow-wrap:anywhere;}
+.math-deep-explanation section{min-width:0;padding:13px;border:1px solid rgba(167,139,250,.2);border-radius:13px;background:rgba(139,92,246,.07);}
+.math-deep-explanation section h4{margin:0;font-size:.9rem;color:#c4b5fd;}
+@media(max-width:640px){.math-option-explanation{padding:11px;border-radius:11px;}.math-deep-explanation section{padding:11px;}}
