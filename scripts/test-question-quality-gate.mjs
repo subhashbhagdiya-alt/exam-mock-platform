@@ -46,6 +46,8 @@ const englishLanguageQuestion = {
   question_en: "Choose the synonym of 'Rapid'.",
   options: ["Slow", "Swift", "Weak", "Late"],
   answer_index: 1,
+  option_explanations_hi: ["Slow का अर्थ तेज नहीं है।", "Swift का अर्थ तेज है।", "Weak का अर्थ कमजोर है।", "Late का अर्थ देर से है।"],
+  option_explanations_en: ["Slow is the opposite of rapid.", "Swift means rapid.", "Weak describes strength, not speed.", "Late describes timing, not speed."],
 };
 const englishLanguagePass = evaluateQuestionQuality(englishLanguageQuestion, {
   ...passingReview,
