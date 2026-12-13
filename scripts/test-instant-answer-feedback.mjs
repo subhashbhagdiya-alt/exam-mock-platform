@@ -15,6 +15,10 @@ assert.ok(page.includes("disabled={Boolean(currentFeedback)}"), "Options must lo
 assert.ok(page.includes("disabled={!allQuestionsReviewed}"), "Finish actions must wait until all questions have feedback.");
 assert.ok(page.includes('className="mobile-finish-test"'), "The mobile finish action must remain available.");
 assert.ok(page.includes("feedbackPanelRef.current?.scrollIntoView"), "Feedback must scroll into view on mobile.");
+assert.ok(page.includes("option_explanations_hi"), "Feedback must render Hindi explanations for all four options.");
+assert.ok(page.includes("option_explanations_en"), "Feedback must render English explanations for all four options.");
+assert.ok(page.includes("q.optionOrder?.[displayIndex]"), "Per-option explanations must follow the randomized displayed option order.");
+assert.ok(page.includes("math-deep-explanation"), "Math feedback must include the deep-solution panel.");
 assert.ok(page.includes("prefers-reduced-motion"), "Feedback scrolling must respect reduced-motion preferences.");
 
 assert.ok(reviewRoute.includes('.eq("session_key", sessionKey)'), "The review API must verify the secret session key.");
