@@ -453,43 +453,6 @@ async function runOptionExplanationBackfill(task, db) {
     if (updateError) throw updateError;
   }
 
-  // Persist an auditable reason for every backfill decision. This table has one
-  // row per question, so upsert makes retries idempotent.
-  const auditRows = batch.map(question => {
-    const evaluation = evaluations.find(item => item.question.id === question.id);
-    const quality = evaluation?.quality;
-    const checks = quality?.checks || {
-      four_hindi_explanations: false,
-      four_english_explanations: false,
-      blind_answer_matches_key: false,
-      confidence_at_least_95: false,
-      translation_agrees: false,
-      ambiguity_check_passed: false,
-      stable_fact: false,
-      all_option_explanations_verified: false,
-      math_solution_verified: false
-    };
-    const passedCount = Object.values(checks).filter(Boolean).length;
-    const totalChecks = Object.keys(checks).length || 1;
-    return {
-      question_id: question.id,
-      quality_score: Math.round((passedCount / totalChecks) * 100),
-      auto_publish_eligible: false,
-      reviewer_provider: String(ai.provider || "unknown").slice(0, 40),
-      reviewer_model: String(ai.model || "unknown").slice(0, 120),
-      gate_version: QUESTION_QUALITY_GATE_VERSION + "-backfill",
-      checks,
-      review_reason: quality?.passed
-        ? "Backfill explanations passed all independent checks and were saved."
-        : "Held for manual review: " + (quality?.failed_checks || ["draft_generation_or_review_missing"]).join(", ")
-    };
-  });
-  if (auditRows.length) {
-    const { error: auditError } = await db.from("question_quality_reviews")
-      .upsert(auditRows, { onConflict: "question_id" });
-    if (auditError) throw auditError;
-  }
-
   const failedIds = batch.filter(q => !verified.some(v => v.id === q.id)).map(q => q.id);
   const allFailed = [...new Set([...(Array.isArray(previous.awaiting_manual_review_ids) ? previous.awaiting_manual_review_ids : []), ...failedIds])];
   const batchDiagnostics = batch.map(question => {
@@ -498,9 +461,17 @@ async function runOptionExplanationBackfill(task, db) {
       question_id: question.id,
       passed: Boolean(evaluation?.quality.passed),
       failed_checks: evaluation?.quality.failed_checks || ["draft_generation_or_review_missing"],
+      reviewer_confidence: evaluation?.quality.reviewer_confidence || 0,
       reviewer_reasoning: evaluation?.quality.reasoning || ""
     };
   });
+  const previousDetails = Array.isArray(previous.awaiting_manual_review_details)
+    ? previous.awaiting_manual_review_details : [];
+  const heldDetails = [
+    ...previousDetails,
+    ...batchDiagnostics.filter(item => !item.passed)
+  ];
+  const uniqueHeldDetails = [...new Map(heldDetails.map(item => [item.question_id, item])).values()].slice(-5000);
   return {
     deferred: hasMore,
     last_id: hasMore ? nextCursor : undefined,
@@ -508,6 +479,7 @@ async function runOptionExplanationBackfill(task, db) {
     updated_total: Number(previous.updated_total || 0) + verified.length,
     awaiting_manual_review_total: allFailed.length,
     awaiting_manual_review_ids: allFailed.slice(0, 5000),
+    awaiting_manual_review_details: uniqueHeldDetails,
     batch_reviewed: batch.length,
     batch_updated: verified.length,
     batch_held_for_manual_review: failedIds.length,
