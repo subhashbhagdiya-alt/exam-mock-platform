@@ -16,6 +16,8 @@ const valid = {
 };
 
 assert.equal(validateGeneratedQuestion(valid), true);
+assert.equal(validateGeneratedQuestion({ ...valid, option_explanations_hi: [] }), false, "Every subject must explain all four Hindi options.");
+assert.equal(validateGeneratedQuestion({ ...valid, option_explanations_en: [] }), false, "Every subject must explain all four English options.");
 assert.equal(isMathematicsQuestion({ subject: "गणित" }), true);
 assert.equal(isMathematicsQuestion({ subject: "Quantitative Aptitude", topic: "प्रतिशत" }), true);
 assert.equal(isMathematicsQuestion({ subject: "सामान्य योग्यता", topic: "लाभ और हानि" }), true);
