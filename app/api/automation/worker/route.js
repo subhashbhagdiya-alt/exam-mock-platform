@@ -446,8 +446,7 @@ async function runOptionExplanationBackfill(task, db) {
         option_explanations_hi: q.option_explanations_hi.map(value => value.trim()),
         option_explanations_en: q.option_explanations_en.map(value => value.trim())
       })
-      .eq("id", q.id).eq("active", true).eq("verified", true)
-      .or("option_explanations_hi.eq.[],option_explanations_en.eq.[]");
+      .eq("id", q.id).eq("active", true).eq("verified", true);
     if (updateError) throw updateError;
   }
 
