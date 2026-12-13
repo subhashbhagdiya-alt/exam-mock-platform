@@ -440,7 +440,7 @@ async function runWeeklyExamAnalysis(task, db) {
 
     const reviewPrompt = [
       "Independently review this batch of " + batch.length + " bilingual competitive-exam practice questions for factual correctness, correct answer index, ambiguity, translation agreement, and explanation accuracy. For maths, verify all four option explanations, each calculation step, the shortcut, and any Vedic Maths sutra; correct any mismatch.",
-      "Fix errors without adding or removing questions. Return JSON only: {\"questions\":[same question schema]}.",
+      "Fix errors without adding or removing questions. Preserve all four option explanations and deep-solution fields. Return JSON only: {\"questions\":[same question schema]}.",
       "Do not label any question official or PYQ. If a fact is uncertain, replace that question with a reliable syllabus-level question.",
       "Exam: " + context.exam.name + ". Candidates: " + JSON.stringify(batch)
     ].join("\n");
