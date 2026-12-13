@@ -27,7 +27,6 @@ export async function GET(request) {
     .gte("created_at", recentCutoff)
     .in("status", ["queued", "running"]);
 
-  const staleCutoff = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   const [
     { count: questions },
     { count: stagedAiQuestions },
@@ -63,7 +62,8 @@ export async function GET(request) {
         last_run_started_at: staleTask.payload.last_run_started_at
       });
     } else if (staleTask.started_at) {
-      recoveryQuery = recoveryQuery.eq("started_at", staleTask.started_at);
+      recoveryQuery = recoveryQuery.eq("started_at", staleTask.started_at)
+        .is("payload->>last_run_started_at", null);
     }
     const { data: recovered, error: recoveryError } = await recoveryQuery.select("id,task_type");
     if (recoveryError) {
