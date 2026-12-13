@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { ArrowRight, Award, CalendarDays, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Download, FileText, Flame, Flag, Globe2, GraduationCap, Home, Info, Languages, ListChecks, RotateCcw, Search, ShieldCheck, Settings, SlidersHorizontal, Sparkles, Target, Trophy, Upload, X } from "lucide-react";
 import { scorePaperQuiz } from "../lib/paper-analysis-quiz.mjs";
+import { isMathematicsQuestion } from "../lib/weekly-exam-analysis.mjs";
 import { MAX_PAPER_FILE_BYTES, isSupportedPaperFile } from "../lib/paper-analysis-upload.mjs";
 import { openPaperFilePicker } from "../lib/paper-file-picker.mjs";
 import { isMobileNavigationViewport, MOBILE_NAV_REVEAL_DELAY_MS } from "../lib/mobile-navigation.mjs";
@@ -1099,6 +1100,7 @@ export default function HomePage() {
   const displayQuestion = q ? (questionLanguage === "hi" ? (q.hi || q.en) : (q.en || q.hi)) : "";
   const displayOptions = q ? getLocalizedQuestionOptions(q, questionLanguage) : [];
   const currentFeedback = q ? learningReviews[String(q.id)] || null : null;
+  const isMathQuestion = q ? isMathematicsQuestion(q) : false;
   useEffect(() => {
     if (!currentFeedback || typeof window === "undefined") return;
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
