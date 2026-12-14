@@ -39,14 +39,27 @@ export async function POST(request) {
     const client = createClient(url, serverKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
-    const { data: session, error: sessionError } = await client
-      .from("mock_test_sessions")
-      .select("id,exam_id,question_ids,expires_at,submitted_at")
-      .eq("id", sessionId)
-      .eq("session_key", sessionKey)
-      .is("submitted_at", null)
-      .gt("expires_at", new Date().toISOString())
-      .maybeSingle();
+    // Session validation and question lookup are independent reads. Run them in
+    // parallel so answer feedback does not pay two sequential database round trips.
+    const [sessionResult, questionResult] = await Promise.all([
+      client
+        .from("mock_test_sessions")
+        .select("id,exam_id,question_ids,expires_at,submitted_at")
+        .eq("id", sessionId)
+        .eq("session_key", sessionKey)
+        .is("submitted_at", null)
+        .gt("expires_at", new Date().toISOString())
+        .maybeSingle(),
+      client
+        .from("question_bank")
+        .select("exam_id,subject,topic,answer_index,explanation_hi,explanation_en,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
+        .eq("id", questionId)
+        .eq("active", true)
+        .eq("verified", true)
+        .maybeSingle()
+    ]);
+    const { data: session, error: sessionError } = sessionResult;
+    const { data: question, error: questionError } = questionResult;
 
     if (sessionError) {
       console.error("answer review: session lookup failed", sessionError.message);
@@ -55,19 +68,12 @@ export async function POST(request) {
     if (!session || !Array.isArray(session.question_ids) || !session.question_ids.includes(questionId)) {
       return json({ error: "This question does not belong to the active test session." }, 403);
     }
-
-    const { data: question, error: questionError } = await client
-      .from("question_bank")
-      .select("subject,topic,answer_index,explanation_hi,explanation_en,option_explanations_hi,option_explanations_en,solution_steps_hi,solution_steps_en,shortcut_hi,shortcut_en,vedic_trick_hi,vedic_trick_en,exam_tip_hi,exam_tip_en")
-      .eq("id", questionId)
-      .eq("exam_id", session.exam_id)
-      .eq("active", true)
-      .eq("verified", true)
-      .maybeSingle();
-
     if (questionError) {
       console.error("answer review: question lookup failed", questionError.message);
       return json({ error: "Could not load the answer explanation." }, 500);
+    }
+    if (question && question.exam_id !== session.exam_id) {
+      return json({ error: "This question does not belong to the active test session." }, 403);
     }
     if (!question || !Number.isInteger(question.answer_index) || question.answer_index < 0 || question.answer_index > 3) {
       return json({ error: "Verified answer is unavailable for this question." }, 404);
