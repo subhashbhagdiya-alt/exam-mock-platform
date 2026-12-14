@@ -2495,7 +2495,7 @@ export default function HomePage() {
                 return <div className="option-explanation-list">
                   <h4>{qt("चारों विकल्पों का विश्लेषण", "All four options explained")}</h4>
                   {displayOptions.map((option, displayIndex) => {
-                    const originalIndex = Array.isArray(q.optionOrder) ? q.optionOrder[displayIndex] : displayIndex;
+                    const originalIndex = q.optionOrder?.[displayIndex] ?? displayIndex;
                     const explanation = optionExplanations[originalIndex];
                     if (!explanation) return null;
                     const isCorrectOption = displayIndex === currentFeedback.correctIndex;
