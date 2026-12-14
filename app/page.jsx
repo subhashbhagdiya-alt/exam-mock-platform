@@ -2487,6 +2487,25 @@ export default function HomePage() {
               <p>{currentFeedback.selectedIndex === null ? qt("आपने इस सवाल का जवाब नहीं चुना।", "You did not select an answer.") : <>{qt("आपका जवाब:", "Your answer:")} {displayOptions[currentFeedback.selectedIndex]}</>}</p>
               <p className="instant-correct-answer">{qt("सही जवाब:", "Correct answer:")} {displayOptions[currentFeedback.correctIndex]}</p>
               <div className="instant-explanation"><b>{qt("समझिए क्यों", "Why this is correct")}</b><p>{(questionLanguage === "hi" ? currentFeedback.explanation_hi || currentFeedback.explanation_en || currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en || currentFeedback.shortcut_hi || currentFeedback.shortcut_en || currentFeedback.vedic_trick_hi || currentFeedback.vedic_trick_en : currentFeedback.explanation_en || currentFeedback.explanation_hi || currentFeedback.solution_steps_en || currentFeedback.solution_steps_hi || currentFeedback.shortcut_en || currentFeedback.shortcut_hi || currentFeedback.vedic_trick_en || currentFeedback.vedic_trick_hi) || qt("सही उत्तर ऊपर दिखाया गया है; इस सवाल की अलग विस्तृत व्याख्या प्रश्न-बैंक में उपलब्ध नहीं है।", "The correct answer is shown above; a separate detailed explanation is not available in the question bank yet.")}</p></div>
+              {(() => {
+                const optionExplanations = questionLanguage === "hi"
+                  ? currentFeedback.option_explanations_hi?.length ? currentFeedback.option_explanations_hi : currentFeedback.option_explanations_en
+                  : currentFeedback.option_explanations_en?.length ? currentFeedback.option_explanations_en : currentFeedback.option_explanations_hi;
+                if (!Array.isArray(optionExplanations) || optionExplanations.length !== 4) return null;
+                return <div className="option-explanation-list">
+                  <h4>{qt("चारों विकल्पों का विश्लेषण", "All four options explained")}</h4>
+                  {displayOptions.map((option, displayIndex) => {
+                    const originalIndex = Array.isArray(q.optionOrder) ? q.optionOrder[displayIndex] : displayIndex;
+                    const explanation = optionExplanations[originalIndex];
+                    if (!explanation) return null;
+                    const isCorrectOption = displayIndex === currentFeedback.correctIndex;
+                    return <section key={displayIndex} className={isCorrectOption ? "option-explanation-correct" : "option-explanation-wrong"}>
+                      <b>{String.fromCharCode(65 + displayIndex)}. {option} — {isCorrectOption ? qt("सही", "Correct") : qt("गलत", "Incorrect")}</b>
+                      <p>{explanation}</p>
+                    </section>;
+                  })}
+                </div>;
+              })()}
               <div className="math-deep-explanation">
                 <h4>{qt("सही उत्तर का हल","Correct answer explanation")}</h4>
                 {(currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en) && <section><h4>{qt("पूरा हल","Step-by-step solution")}</h4><p>{questionLanguage === "hi" ? currentFeedback.solution_steps_hi || currentFeedback.solution_steps_en : currentFeedback.solution_steps_en || currentFeedback.solution_steps_hi}</p></section>}
