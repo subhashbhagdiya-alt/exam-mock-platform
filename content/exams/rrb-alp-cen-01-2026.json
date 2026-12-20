@@ -285,15 +285,51 @@
   },
   "question_bank_snapshot": {
     "checked_at": "2026-12-20",
-    "total_questions": 41,
-    "active_questions": 41,
-    "verified_questions": 41,
+    "total_questions": 49,
+    "active_questions": 49,
+    "verified_questions": 49,
     "by_source_type": {
-      "curated": 26,
-      "memory_based": 12,
+      "curated": 31,
+      "memory_based": 15,
       "pyq": 3
     },
-    "provenance_note": "The 12 memory-based items from Feb/Mar 2026 are from the CEN 01/2025 recruitment cycle, not CEN 01/2026. The 3 PYQ-labelled items are CEN 01/2024 digitized-paper entries. Do not treat curated questions as PYQs."
+    "by_subject": {
+      "Part-B RACM": 5,
+      "Mathematics": 12,
+      "Reasoning": 3,
+      "General Science": 2,
+      "Physics": 2,
+      "Electrical and safety (Hindi subject labels)": 8,
+      "Other legacy curated subjects": 17
+    },
+    "recent_additions": [
+      {
+        "count": 3,
+        "source_type": "memory_based",
+        "cycle": "CEN 01/2025",
+        "paper": "CBT-I 13 Feb 2026 Shift 1",
+        "topics": [
+          "Percentage",
+          "Trains",
+          "Sound"
+        ],
+        "source_url": "https://notescarrier.in/rrb-alp-cbt-1-question-paper-202613-feb-shift-1/"
+      },
+      {
+        "count": 5,
+        "source_type": "curated",
+        "track": "CBT-2 Part-B RACM",
+        "topics": [
+          "Vapour compression cycle",
+          "Superheat",
+          "Capillary tube",
+          "Evacuation",
+          "Condenser"
+        ],
+        "source_url": "https://dgt.gov.in/sites/default/files/Ref.%20_%20Air%20Conditioning%20Tech._CTS2.0_NSQF-4.pdf"
+      }
+    ],
+    "provenance_note": "The 15 memory-based items are from the CEN 01/2025 recruitment cycle (CBT-I held Feb/Mar 2026), not CEN 01/2026. The 3 PYQ-labelled items are CEN 01/2024 digitized-paper entries. Curated practice is not PYQ."
   },
   "part_b_racm_curriculum": [
     {
