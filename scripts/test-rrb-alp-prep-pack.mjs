@@ -13,8 +13,10 @@ assert.equal(pack.official_pattern.cbat.final_merit_weightage.cbt2_part_a_percen
 assert.equal(pack.vacancies.original_total, 11127);
 assert.equal(pack.vacancies.revised_total, 14627);
 assert.equal(pack.vacancies.additional, 3500);
-assert.equal(pack.question_bank_snapshot.total_questions, 41);
-assert.deepEqual(pack.question_bank_snapshot.by_source_type, { curated: 26, memory_based: 12, pyq: 3 });
+assert.equal(pack.question_bank_snapshot.total_questions, 49);
+assert.deepEqual(pack.question_bank_snapshot.by_source_type, { curated: 31, memory_based: 15, pyq: 3 });
+assert.equal(pack.question_bank_snapshot.by_subject["Part-B RACM"], 5);
+assert.equal(pack.question_bank_snapshot.recent_additions.length, 2);
 assert(pack.previous_year_paper_sources.some((x) => x.exam_cycle === "CEN 01/2025" && x.dates.includes("2026-03-11")));
 assert(pack.part_b_racm_curriculum.length >= 6);
 assert(pack.preparation_plan.daily_blocks.some((x) => x.track.includes("Part-A")));
