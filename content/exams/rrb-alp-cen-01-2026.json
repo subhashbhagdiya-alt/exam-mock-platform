@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "exam_id": "rrb-alp-cen-01-2026",
+  "name": "RRB Assistant Loco Pilot",
+  "notification": "CEN 01/2026",
+  "status_checked_at": "2026-12-20",
+  "status": {
+    "cbt1": "completed_2026-11-03_to_2026-11-05",
+    "cbt2": "date_not_announced_as_of_2026-12-20",
+    "note_hi": "Agla focus CBT-2 Part-A + Part-B (RAC trade) hai. CBT-2 ki official date ke liye RRB notice dobara check karein."
+  },
+  "official_pattern": {
+    "cbt1": {
+      "questions": 75,
+      "marks": 75,
+      "duration_minutes": 60,
+      "negative_mark_per_wrong": 0.3333333333333333,
+      "subjects": [
+        "Mathematics",
+        "Mental Ability",
+        "General Science"
+      ],
+      "general_awareness_in_cbt1": false
+    },
+    "cbt2": {
+      "questions": 175,
+      "duration_minutes": 150,
+      "negative_mark_per_wrong": 0.3333333333333333,
+      "parts": {
+        "part_a": {
+          "questions": 100,
+          "marks": 100,
+          "duration_minutes": 90,
+          "subjects": [
+            "Mathematics",
+            "General Intelligence and Reasoning",
+            "Basic Science and Engineering"
+          ],
+          "contributes_to_shortlisting": true
+        },
+        "part_b": {
+          "questions": 75,
+          "marks": 75,
+          "duration_minutes": 60,
+          "trade": "Refrigeration and Air-conditioning Mechanic",
+          "qualifying_only": true,
+          "qualifying_percent": 35
+        }
+      }
+    },
+    "cbat": {
+      "negative_marking": false,
+      "language": [
+        "Hindi",
+        "English"
+      ],
+      "qualifying_t_score_each_battery": 42,
+      "each_battery_must_be_cleared": true,
+      "final_merit_weightage": {
+        "cbt2_part_a_percent": 50,
+        "cbat_percent": 50
+      }
+    }
+  },
+  "syllabus": [
+    {
+      "subject": "Mathematics",
+      "topics": [
+        "Number system",
+        "BODMAS",
+        "Decimals and fractions",
+        "LCM and HCF",
+        "Ratio and proportion",
+        "Percentages",
+        "Mensuration",
+        "Time and work",
+        "Time and distance",
+        "Simple and compound interest",
+        "Profit and loss",
+        "Algebra",
+        "Geometry",
+        "Trigonometry",
+        "Elementary statistics",
+        "Square root",
+        "Age calculations",
+        "Calendar and clock",
+        "Pipes and cisterns"
+      ]
+    },
+    {
+      "subject": "Mental Ability",
+      "topics": [
+        "Analogies",
+        "Alphabetical and number series",
+        "Coding and decoding",
+        "Mathematical operations",
+        "Relationships",
+        "Syllogism",
+        "Jumbling",
+        "Venn diagrams",
+        "Data interpretation and sufficiency",
+        "Conclusions and decision making",
+        "Similarities and differences",
+        "Analytical reasoning",
+        "Classification",
+        "Directions",
+        "Statement, arguments and assumptions"
+      ]
+    },
+    {
+      "subject": "General Science",
+      "topics": [
+        "Physics up to Class 10",
+        "Chemistry up to Class 10",
+        "Life Sciences up to Class 10"
+      ]
+    },
+    {
+      "subject": "Basic Science and Engineering",
+      "topics": [
+        "Engineering drawing: projections and views",
+        "Drawing instruments and lines",
+        "Geometrical figures and symbolic representation",
+        "Units and measurements",
+        "Mass, weight and density",
+        "Work, power and energy",
+        "Speed and velocity",
+        "Heat and temperature",
+        "Basic electricity",
+        "Levers and simple machines",
+        "Occupational safety and health",
+        "Environment education",
+        "IT literacy"
+      ]
+    },
+    {
+      "subject": "Part-B: Refrigeration and Air-conditioning Mechanic",
+      "topics": [
+        "Trade theory as per current DGT RACM syllabus",
+        "Refrigeration fundamentals and refrigerants",
+        "Refrigeration cycle and components",
+        "Compressors and condensers",
+        "Evaporators and expansion devices",
+        "Domestic refrigerator servicing",
+        "Window, split and package AC servicing",
+        "Electrical components and controls",
+        "Piping, brazing, evacuation and leak testing",
+        "Charging and recovery procedures",
+        "Tools, instruments and measurements",
+        "Fault diagnosis and preventive maintenance",
+        "Safety, environment and refrigerant handling"
+      ]
+    }
+  ],
+  "preparation_rules": [
+    "Use CEN 01/2026 as the controlling syllabus; do not copy General Awareness into CBT-1 from older CEN patterns.",
+    "Keep official PYQs, memory-based PYQs and original curated practice in separate source types.",
+    "Do not infer topic weightage or predict the next paper without verified shift-wise question evidence.",
+    "Track accuracy, time per question, negative-mark impact and topic mastery separately.",
+    "For Part-B, confirm the candidate's exact ITI trade name on the certificate and map only the matching DGT trade syllabus."
+  ],
+  "previous_year_paper_sources": [
+    {
+      "exam_cycle": "CEN 01/2024",
+      "paper_stage": "CBT-1 and CBT-2",
+      "source_type": "third_party_paper_collection",
+      "url": "https://www.adda247.com/jobs/rrb-alp-previous-year-question-papers/",
+      "verification_note": "Use individual paper/shift links where available; treat memory-based reconstructions as memory-based, not official response sheets."
+    },
+    {
+      "exam_cycle": "CEN 01/2025",
+      "paper_stage": "CBT-1 and CBT-2",
+      "source_type": "third_party_paper_collection",
+      "url": "https://www.adda247.com/jobs/rrb-alp-previous-year-question-papers/",
+      "verification_note": "Cycle papers are listed by third-party collections; authenticate exact question and answer against official candidate response/answer key when available."
+    }
+  ],
+  "source_registry": [
+    {
+      "title": "RRB CEN 01/2026 Detailed Notification",
+      "url": "https://rice-education-s3.s3.ap-south-1.amazonaws.com/wp-content/uploads/2026/05/14155354/RRB-ALP-01-2026.pdf",
+      "authority": "official_rrb_notification",
+      "paragraphs": [
+        "12.1",
+        "12.2",
+        "12.3",
+        "12.4"
+      ]
+    },
+    {
+      "title": "RRB CEN 01/2025 Detailed Notification (comparison only)",
+      "url": "https://rrbbhopal.gov.in/Final_CEN_01-2025_ALP_English.pdf",
+      "authority": "official_rrb_notification",
+      "use": "historical_pattern_comparison_only"
+    },
+    {
+      "title": "DGT",
+      "url": "https://dgt.gov.in/",
+      "authority": "official_government_trade_syllabus"
+    }
+  ],
+  "question_bank_policy": {
+    "official_pyq_requires": [
+      "exact_question_text",
+      "exam_cycle",
+      "exam_date",
+      "shift",
+      "paper_stage",
+      "answer_key_evidence",
+      "source_url"
+    ],
+    "memory_based_pyq_requires": [
+      "exact_question_text",
+      "exam_cycle",
+      "date_or_shift_if_known",
+      "source_url",
+      "source_type"
+    ],
+    "curated_practice_source_type": "curated",
+    "prohibit_fabricated_pyq_labels": true
+  }
+}
