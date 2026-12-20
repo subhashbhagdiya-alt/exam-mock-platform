@@ -1,0 +1,493 @@
+{
+  "schema_version": 1,
+  "exam_id": "rrb-alp-cen-01-2026",
+  "name": "RRB Assistant Loco Pilot",
+  "notification": "CEN 01/2026",
+  "status_checked_at": "2026-12-20",
+  "status": {
+    "cbt1": "completed_2026-11-03_to_2026-11-05",
+    "cbt2": "date_not_announced_as_of_2026-12-20",
+    "note_hi": "CBT-1 पूरा हो चुका है। CBT-1 की response sheet/answer-key window 19 नवंबर 2026 को बंद हुई। अगला फोकस CBT-2 Part-A + Part-B (RAC trade) है। CBT-2 की तारीख केवल आधिकारिक RRB notice से अपडेट होगी।",
+    "cbt1_answer_key_window": "closed_2026-11-19"
+  },
+  "official_pattern": {
+    "cbt1": {
+      "questions": 75,
+      "marks": 75,
+      "duration_minutes": 60,
+      "negative_mark_per_wrong": 0.3333333333333333,
+      "subjects": [
+        "Mathematics",
+        "Mental Ability",
+        "General Science"
+      ],
+      "general_awareness_in_cbt1": false
+    },
+    "cbt2": {
+      "questions": 175,
+      "duration_minutes": 150,
+      "negative_mark_per_wrong": 0.3333333333333333,
+      "parts": {
+        "part_a": {
+          "questions": 100,
+          "marks": 100,
+          "duration_minutes": 90,
+          "subjects": [
+            "Mathematics",
+            "General Intelligence and Reasoning",
+            "Basic Science and Engineering"
+          ],
+          "contributes_to_shortlisting": true
+        },
+        "part_b": {
+          "questions": 75,
+          "marks": 75,
+          "duration_minutes": 60,
+          "trade": "Refrigeration and Air-conditioning Mechanic",
+          "qualifying_only": true,
+          "qualifying_percent": 35
+        }
+      }
+    },
+    "cbat": {
+      "negative_marking": false,
+      "language": [
+        "Hindi",
+        "English"
+      ],
+      "qualifying_t_score_each_battery": 42,
+      "each_battery_must_be_cleared": true,
+      "final_merit_weightage": {
+        "cbt2_part_a_percent": 50,
+        "cbat_percent": 50
+      }
+    }
+  },
+  "syllabus": [
+    {
+      "subject": "Mathematics",
+      "topics": [
+        "Number system",
+        "BODMAS",
+        "Decimals and fractions",
+        "LCM and HCF",
+        "Ratio and proportion",
+        "Percentages",
+        "Mensuration",
+        "Time and work",
+        "Time and distance",
+        "Simple and compound interest",
+        "Profit and loss",
+        "Algebra",
+        "Geometry",
+        "Trigonometry",
+        "Elementary statistics",
+        "Square root",
+        "Age calculations",
+        "Calendar and clock",
+        "Pipes and cisterns"
+      ]
+    },
+    {
+      "subject": "Mental Ability",
+      "topics": [
+        "Analogies",
+        "Alphabetical and number series",
+        "Coding and decoding",
+        "Mathematical operations",
+        "Relationships",
+        "Syllogism",
+        "Jumbling",
+        "Venn diagrams",
+        "Data interpretation and sufficiency",
+        "Conclusions and decision making",
+        "Similarities and differences",
+        "Analytical reasoning",
+        "Classification",
+        "Directions",
+        "Statement, arguments and assumptions"
+      ]
+    },
+    {
+      "subject": "General Science",
+      "topics": [
+        "Physics up to Class 10",
+        "Chemistry up to Class 10",
+        "Life Sciences up to Class 10"
+      ]
+    },
+    {
+      "subject": "Basic Science and Engineering",
+      "topics": [
+        "Engineering drawing: projections and views",
+        "Drawing instruments and lines",
+        "Geometrical figures and symbolic representation",
+        "Units and measurements",
+        "Mass, weight and density",
+        "Work, power and energy",
+        "Speed and velocity",
+        "Heat and temperature",
+        "Basic electricity",
+        "Levers and simple machines",
+        "Occupational safety and health",
+        "Environment education",
+        "IT literacy"
+      ]
+    },
+    {
+      "subject": "Part-B: Refrigeration and Air-conditioning Mechanic",
+      "topics": [
+        "Trade theory as per current DGT RACM syllabus",
+        "Refrigeration fundamentals and refrigerants",
+        "Refrigeration cycle and components",
+        "Compressors and condensers",
+        "Evaporators and expansion devices",
+        "Domestic refrigerator servicing",
+        "Window, split and package AC servicing",
+        "Electrical components and controls",
+        "Piping, brazing, evacuation and leak testing",
+        "Charging and recovery procedures",
+        "Tools, instruments and measurements",
+        "Fault diagnosis and preventive maintenance",
+        "Safety, environment and refrigerant handling"
+      ]
+    }
+  ],
+  "preparation_rules": [
+    "Use CEN 01/2026 as the controlling syllabus; do not copy General Awareness into CBT-1 from older CEN patterns.",
+    "Keep official PYQs, memory-based PYQs and original curated practice in separate source types.",
+    "Do not infer topic weightage or predict the next paper without verified shift-wise question evidence.",
+    "Track accuracy, time per question, negative-mark impact and topic mastery separately.",
+    "For Part-B, confirm the candidate's exact ITI trade name on the certificate and map only the matching DGT trade syllabus.",
+    "CEN 01/2025 CBT-1 papers held in Feb/Mar 2026 must not be mislabeled as CEN 01/2026 papers.",
+    "The 10 Nov 2026 Corrigendum No. 1 increased notified vacancies from 11,127 to 14,627; use revised Annexure-B1.",
+    "DGT CTS 2.0 RAC Technician curriculum (July 2022) is a mapping reference; the RRB Part-B trade selection must match the candidate's ITI trade entry in the certificate."
+  ],
+  "previous_year_paper_sources": [
+    {
+      "exam_cycle": "CEN 01/2025",
+      "paper_stage": "CBT-1",
+      "dates": [
+        "2026-02-13",
+        "2026-02-16",
+        "2026-02-17",
+        "2026-02-18",
+        "2026-03-11"
+      ],
+      "source_type": "third_party_shift_wise_collection",
+      "url": "https://www.oliveboard.in/hindiblog/rrb-alp-pyps-in-hindi/",
+      "verification_note": "These are papers from recruitment cycle CEN 01/2025, although CBT-1 was held in 2026. Label each as PYQ or memory-based only after checking its individual paper and answer-key provenance."
+    },
+    {
+      "exam_cycle": "CEN 01/2025",
+      "paper_stage": "CBT-2",
+      "dates": [
+        "2026-07-28"
+      ],
+      "source_type": "third_party_paper_collection",
+      "url": "https://prepme247.com/exams/rrb-alp-cbt-2/previous-year-papers",
+      "verification_note": "Use trade-specific Part-B papers; record the exact trade, shift and source for every question."
+    },
+    {
+      "exam_cycle": "CEN 01/2024",
+      "paper_stage": "CBT-1",
+      "dates": [
+        "2024-11-25",
+        "2024-11-26",
+        "2024-11-27",
+        "2024-11-28",
+        "2024-11-29"
+      ],
+      "source_type": "third_party_shift_wise_collection",
+      "url": "https://www.oliveboard.in/hindiblog/rrb-alp-pyps-in-hindi/",
+      "verification_note": "Digitized past papers; authenticate answers against available official response-sheet evidence."
+    },
+    {
+      "exam_cycle": "CEN 01/2024",
+      "paper_stage": "CBT-2",
+      "dates": [
+        "2025-05-02",
+        "2025-05-06"
+      ],
+      "source_type": "third_party_shift_wise_collection",
+      "url": "https://www.oliveboard.in/hindiblog/rrb-alp-pyps-in-hindi/",
+      "verification_note": "Trade-specific CBT-2 Part-B must remain mapped to the candidate's notified ITI trade."
+    }
+  ],
+  "source_registry": [
+    {
+      "title": "RRB CEN 01/2026 Detailed Notification",
+      "url": "https://www.rrbcdg.gov.in/uploads/2026/01-ALP/012026ALP-CEN.pdf",
+      "authority": "official_rrb_notification",
+      "paragraphs": [
+        "12.1",
+        "12.2",
+        "12.3",
+        "12.4"
+      ],
+      "use": "controlling pattern and syllabus"
+    },
+    {
+      "title": "RRB Corrigendum No. 1 — revised vacancies",
+      "url": "https://download.oliveboard.in/pdf/RRB-ALP-Vacancy.pdf",
+      "authority": "government_notice_copy_hosted_by_third_party",
+      "document_date": "2026-11-10",
+      "use": "revised total 14,627 and Annexure-B1; verify future changes on official RRB websites"
+    },
+    {
+      "title": "DGT CTS 2.0 Refrigeration and Air Conditioning Technician curriculum",
+      "url": "https://dgt.gov.in/sites/default/files/Ref.%20_%20Air%20Conditioning%20Tech._CTS2.0_NSQF-4.pdf",
+      "authority": "official_government_trade_syllabus",
+      "revision": "July 2022",
+      "use": "trade learning outcomes and curriculum mapping"
+    },
+    {
+      "title": "DGT Mechanic Refrigeration & Air-Conditioning trade page",
+      "url": "https://www.dgt.gov.in/en/node/1741",
+      "authority": "official_government_trade_syllabus",
+      "use": "trade title reference"
+    },
+    {
+      "title": "DGT Apprenticeship curriculum — Mechanic Refrigeration and Air-Conditioning",
+      "url": "https://dgt.gov.in/sites/default/files/2024-02/RAC.pdf",
+      "authority": "official_government_trade_syllabus",
+      "use": "ATS curriculum reference"
+    }
+  ],
+  "question_bank_policy": {
+    "official_pyq_requires": [
+      "exact_question_text",
+      "recruitment_cycle",
+      "exam_date",
+      "shift",
+      "paper_stage",
+      "official_response_sheet_or_answer_key_evidence",
+      "source_url"
+    ],
+    "memory_based_pyq_requires": [
+      "exact_question_text",
+      "recruitment_cycle",
+      "exam_date_or_shift_if_known",
+      "source_url",
+      "source_type",
+      "answer_review"
+    ],
+    "curated_practice_source_type": "curated",
+    "prohibit_fabricated_pyq_labels": true
+  },
+  "vacancies": {
+    "original_total": 11127,
+    "revised_total": 14627,
+    "additional": 3500,
+    "corrigendum_no": "1",
+    "corrigendum_date": "2026-11-10",
+    "basis": "RRB Corrigendum No. 1; revised Annexure-B1"
+  },
+  "question_bank_snapshot": {
+    "checked_at": "2026-12-20",
+    "total_questions": 49,
+    "active_questions": 49,
+    "verified_questions": 49,
+    "by_source_type": {
+      "curated": 31,
+      "memory_based": 15,
+      "pyq": 3
+    },
+    "by_subject": {
+      "Part-B RACM": 5,
+      "Mathematics": 12,
+      "Reasoning": 3,
+      "General Science": 2,
+      "Physics": 2,
+      "Electrical and safety (Hindi subject labels)": 8,
+      "Other legacy curated subjects": 17
+    },
+    "recent_additions": [
+      {
+        "count": 3,
+        "source_type": "memory_based",
+        "cycle": "CEN 01/2025",
+        "paper": "CBT-I 13 Feb 2026 Shift 1",
+        "topics": [
+          "Percentage",
+          "Trains",
+          "Sound"
+        ],
+        "source_url": "https://notescarrier.in/rrb-alp-cbt-1-question-paper-202613-feb-shift-1/"
+      },
+      {
+        "count": 5,
+        "source_type": "curated",
+        "track": "CBT-2 Part-B RACM",
+        "topics": [
+          "Vapour compression cycle",
+          "Superheat",
+          "Capillary tube",
+          "Evacuation",
+          "Condenser"
+        ],
+        "source_url": "https://dgt.gov.in/sites/default/files/Ref.%20_%20Air%20Conditioning%20Tech._CTS2.0_NSQF-4.pdf"
+      }
+    ],
+    "provenance_note": "The 15 memory-based items are from the CEN 01/2025 recruitment cycle (CBT-I held Feb/Mar 2026), not CEN 01/2026. The 3 PYQ-labelled items are CEN 01/2024 digitized-paper entries. Curated practice is not PYQ.",
+    "separate_tracks": [
+      {
+        "slug": "rrb-alp-cbt2-part-a-practice-2026",
+        "verified_questions": 33,
+        "by_source_type": {
+          "curated": 18,
+          "memory_based": 13,
+          "pyq": 2
+        }
+      },
+      {
+        "slug": "rrb-alp-cbt2-part-b-racm-practice-2026",
+        "verified_questions": 5,
+        "by_source_type": {
+          "curated": 5,
+          "memory_based": 0,
+          "pyq": 0
+        }
+      }
+    ]
+  },
+  "part_b_racm_curriculum": [
+    {
+      "module": "Workshop safety, tools and measurements",
+      "topics": [
+        "PPE and workshop safety",
+        "RAC hand tools and measuring instruments",
+        "Pressure, temperature, current, voltage and resistance measurement",
+        "Fitting and sheet-metal operations",
+        "Electrical safety and first aid"
+      ]
+    },
+    {
+      "module": "Basic electrical and electronic systems",
+      "topics": [
+        "Single-phase and three-phase supply",
+        "Star/delta connections and motor direction",
+        "Relays, overload protectors, capacitors and contactors",
+        "Thermostats, sensors and inverter control boards",
+        "Wiring diagrams and fault tracing"
+      ]
+    },
+    {
+      "module": "Refrigeration fundamentals",
+      "topics": [
+        "Heat, temperature, pressure and gas laws",
+        "Refrigeration effect and coefficient of performance",
+        "Vapour-compression refrigeration cycle",
+        "Refrigerants, oils and compatibility",
+        "Refrigerant recovery, recycling and safe cylinder handling"
+      ]
+    },
+    {
+      "module": "System components and service",
+      "topics": [
+        "Hermetic, reciprocating and rotary compressors",
+        "Air-cooled and water-cooled condensers",
+        "Evaporators and blowers",
+        "Capillary tubes, filter driers and expansion valves",
+        "Leak testing, evacuation, vacuum and charging"
+      ]
+    },
+    {
+      "module": "Domestic and commercial equipment",
+      "topics": [
+        "Direct-cool and frost-free refrigerators",
+        "Inverter refrigerators and AC",
+        "Window, split, cassette and ducted AC",
+        "Water coolers, bottle coolers and deep freezers",
+        "Ice cube machines, ice plants and cold storage"
+      ]
+    },
+    {
+      "module": "Advanced air-conditioning systems",
+      "topics": [
+        "Psychrometry: DBT, WBT, RH and dew point",
+        "Fans, blowers, airflow and duct insulation",
+        "Package AC, AHU and central AC",
+        "Cooling towers and water treatment",
+        "VRF/VRV, chillers and mobile AC"
+      ]
+    },
+    {
+      "module": "Fault diagnosis and maintenance",
+      "topics": [
+        "Compressor and motor faults",
+        "Cooling and airflow complaints",
+        "Electrical and control-circuit faults",
+        "Preventive maintenance and service records",
+        "Performance testing and energy efficiency"
+      ]
+    }
+  ],
+  "preparation_plan": {
+    "default_hours_per_day": 3,
+    "note_hi": "यह सुझाया गया अभ्यास-विभाजन है, आधिकारिक परीक्षा नियम नहीं। उपलब्ध समय के अनुसार बदलें।",
+    "daily_blocks": [
+      {
+        "track": "CBT-2 Part-A",
+        "hours": 2,
+        "rotation": [
+          "Mathematics",
+          "General Intelligence and Reasoning",
+          "Basic Science and Engineering"
+        ]
+      },
+      {
+        "track": "CBT-2 Part-B RACM",
+        "hours": 1,
+        "rotation": [
+          "Trade theory",
+          "Component identification",
+          "Fault diagnosis",
+          "Service procedures"
+        ]
+      }
+    ],
+    "weekly_cycle": [
+      "5 दिन concept + topic-wise practice",
+      "1 दिन timed Part-A sectional/full mock and error analysis",
+      "1 दिन RAC trade test + revision"
+    ],
+    "target_rules": [
+      "Part-B के आधिकारिक qualifying threshold 35% से ऊपर सुरक्षित अभ्यास लक्ष्य रखें; सुझाया गया अभ्यास लक्ष्य 60%+ है, यह cutoff prediction नहीं है।",
+      "Part-A accuracy, attempts, time per question and negative marks अलग-अलग track करें।",
+      "हर सप्ताह weakest 3 topics को अगले सप्ताह के शुरुआती sessions में रखें।",
+      "CBAT aptitude practice सप्ताह में 2 छोटे sessions से शुरू करें; CBT-2 Part-A shortlisting और Part-B qualifying को प्राथमिकता दें।"
+    ],
+    "priority_policy": "No official topic-wise weightage is assumed. Prioritize official syllabus coverage, verified PYQ evidence, and the learner's measured weaknesses."
+  },
+  "practice_tracks": [
+    {
+      "slug": "rrb-alp-cbt2-part-a-practice-2026",
+      "name_hi": "CBT-2 Part A — Starter Practice",
+      "name_en": "CBT-2 Part A — Starter Practice",
+      "configured_questions": 30,
+      "verified_questions_available": 33,
+      "duration_minutes": 30,
+      "mode": "starter_practice_not_full_mock",
+      "subjects": [
+        "Mathematics",
+        "General Intelligence and Reasoning",
+        "Basic Science and Engineering"
+      ],
+      "note_hi": "आधिकारिक Part-A पैटर्न 100 प्रश्न/90 मिनट है; यह 30 प्रश्नों का शुरुआती अभ्यास सेट है।"
+    },
+    {
+      "slug": "rrb-alp-cbt2-part-b-racm-practice-2026",
+      "name_hi": "CBT-2 Part B RACM — Starter Practice",
+      "name_en": "CBT-2 Part B RACM — Starter Practice",
+      "configured_questions": 5,
+      "verified_questions_available": 5,
+      "duration_minutes": 10,
+      "mode": "starter_practice_not_full_mock",
+      "subjects": [
+        "Refrigeration and Air-conditioning Mechanic"
+      ],
+      "note_hi": "आधिकारिक Part-B पैटर्न 75 प्रश्न/60 मिनट और 35% qualifying है; यह 5 प्रश्नों का शुरुआती अभ्यास सेट है।"
+    }
+  ]
+}
