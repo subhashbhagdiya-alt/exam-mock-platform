@@ -329,7 +329,27 @@
         "source_url": "https://dgt.gov.in/sites/default/files/Ref.%20_%20Air%20Conditioning%20Tech._CTS2.0_NSQF-4.pdf"
       }
     ],
-    "provenance_note": "The 15 memory-based items are from the CEN 01/2025 recruitment cycle (CBT-I held Feb/Mar 2026), not CEN 01/2026. The 3 PYQ-labelled items are CEN 01/2024 digitized-paper entries. Curated practice is not PYQ."
+    "provenance_note": "The 15 memory-based items are from the CEN 01/2025 recruitment cycle (CBT-I held Feb/Mar 2026), not CEN 01/2026. The 3 PYQ-labelled items are CEN 01/2024 digitized-paper entries. Curated practice is not PYQ.",
+    "separate_tracks": [
+      {
+        "slug": "rrb-alp-cbt2-part-a-practice-2026",
+        "verified_questions": 33,
+        "by_source_type": {
+          "curated": 18,
+          "memory_based": 13,
+          "pyq": 2
+        }
+      },
+      {
+        "slug": "rrb-alp-cbt2-part-b-racm-practice-2026",
+        "verified_questions": 5,
+        "by_source_type": {
+          "curated": 5,
+          "memory_based": 0,
+          "pyq": 0
+        }
+      }
+    ]
   },
   "part_b_racm_curriculum": [
     {
@@ -439,5 +459,35 @@
       "CBAT aptitude practice सप्ताह में 2 छोटे sessions से शुरू करें; CBT-2 Part-A shortlisting और Part-B qualifying को प्राथमिकता दें।"
     ],
     "priority_policy": "No official topic-wise weightage is assumed. Prioritize official syllabus coverage, verified PYQ evidence, and the learner's measured weaknesses."
-  }
+  },
+  "practice_tracks": [
+    {
+      "slug": "rrb-alp-cbt2-part-a-practice-2026",
+      "name_hi": "CBT-2 Part A — Starter Practice",
+      "name_en": "CBT-2 Part A — Starter Practice",
+      "configured_questions": 30,
+      "verified_questions_available": 33,
+      "duration_minutes": 30,
+      "mode": "starter_practice_not_full_mock",
+      "subjects": [
+        "Mathematics",
+        "General Intelligence and Reasoning",
+        "Basic Science and Engineering"
+      ],
+      "note_hi": "आधिकारिक Part-A पैटर्न 100 प्रश्न/90 मिनट है; यह 30 प्रश्नों का शुरुआती अभ्यास सेट है।"
+    },
+    {
+      "slug": "rrb-alp-cbt2-part-b-racm-practice-2026",
+      "name_hi": "CBT-2 Part B RACM — Starter Practice",
+      "name_en": "CBT-2 Part B RACM — Starter Practice",
+      "configured_questions": 5,
+      "verified_questions_available": 5,
+      "duration_minutes": 10,
+      "mode": "starter_practice_not_full_mock",
+      "subjects": [
+        "Refrigeration and Air-conditioning Mechanic"
+      ],
+      "note_hi": "आधिकारिक Part-B पैटर्न 75 प्रश्न/60 मिनट और 35% qualifying है; यह 5 प्रश्नों का शुरुआती अभ्यास सेट है।"
+    }
+  ]
 }
