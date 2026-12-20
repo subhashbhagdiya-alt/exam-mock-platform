@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const pack = JSON.parse(fs.readFileSync(new URL("../content/exams/rrb-alp-cen-01-2026.json", import.meta.url), "utf8"));
+assert.equal(pack.exam_id, "rrb-alp-cen-01-2026");
+assert.equal(pack.official_pattern.cbt1.questions, 75);
+assert.equal(pack.official_pattern.cbt1.duration_minutes, 60);
+assert.equal(pack.official_pattern.cbt1.general_awareness_in_cbt1, false);
+assert.equal(pack.official_pattern.cbt2.parts.part_a.questions, 100);
+assert.equal(pack.official_pattern.cbt2.parts.part_b.questions, 75);
+assert.equal(pack.official_pattern.cbt2.parts.part_b.qualifying_percent, 35);
+assert.equal(pack.official_pattern.cbat.qualifying_t_score_each_battery, 42);
+assert.equal(pack.official_pattern.cbat.final_merit_weightage.cbt2_part_a_percent, 50);
+assert(pack.syllabus.some(x => x.subject.includes("Refrigeration and Air-conditioning Mechanic")));
+assert(pack.previous_year_paper_sources.length >= 2);
+assert.equal(pack.question_bank_policy.prohibit_fabricated_pyq_labels, true);
+console.log("RRB ALP 2026 preparation pack tests passed.");
