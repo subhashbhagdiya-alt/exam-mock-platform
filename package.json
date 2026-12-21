@@ -33,7 +33,8 @@
     "test:exam-agent-analysis": "node scripts/test-exam-agent-analysis.mjs",
     "test:exam-agent-syllabus-import": "node scripts/test-exam-agent-syllabus-import.mjs",
     "test:rrb-alp-prep-pack": "node scripts/test-rrb-alp-prep-pack.mjs",
-    "test:option-doubt-chat": "node scripts/test-option-doubt-chat.mjs"
+    "test:option-doubt-chat": "node scripts/test-option-doubt-chat.mjs",
+    "test:paper-option-tutor": "node scripts/test-paper-option-tutor.mjs"
   },
   "dependencies": {
     "next": "16.3.8",
