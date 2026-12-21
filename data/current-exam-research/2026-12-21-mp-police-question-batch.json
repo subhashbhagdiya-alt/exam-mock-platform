@@ -47,8 +47,8 @@
     {
       "shift": "18 Dec 2026 Shift 2 — next-shift practice",
       "source_url": "https://superpathshala.com/mp-police-constable-gd-exam-analysis-18-dec-2026-shift-2/",
-      "inserted_count": 7,
-      "activated_count": 7,
+      "inserted_count": 8,
+      "activated_count": 8,
       "question_ids": [
         "28d915f6-7788-4768-a4d1-80171a03c324",
         "081590e6-4be9-40da-b551-a07eec5aa9be",
@@ -56,7 +56,8 @@
         "25ff3a8a-199f-464a-b3bc-bb6716784032",
         "e4f8a526-8cd4-4f3f-806a-32f188c57220",
         "6ec36c19-605b-44f8-8888-9fb780ca2935",
-        "08d37d73-abcd-47ea-a5a1-ebd997b3d8b8"
+        "08d37d73-abcd-47ea-a5a1-ebd997b3d8b8",
+        "8f3c3b72-665e-4414-9735-fc8a767fe0c1"
       ],
       "topics": [
         "Probability - Playing Cards",
@@ -65,23 +66,22 @@
         "Statement and Conclusion",
         "Ammonia Composition",
         "Resistance and Resistivity",
-        "Article 324"
+        "Article 324",
+        "MP Agriculture University - Gwalior"
       ]
     },
     {
       "shift": "19 Dec 2026 Shift 2 — next-shift practice",
       "source_url": "https://superpathshala.com/mp-police-constable-gd-exam-analysis-19-dec-2026-shift-2/",
-      "inserted_count": 3,
-      "activated_count": 3,
+      "inserted_count": 2,
+      "activated_count": 2,
       "question_ids": [
         "5bca1486-baba-4ad1-bfde-2da01fff30c5",
-        "66bbb312-5ce9-4959-bbe2-8e8587e3f571",
-        "8f3c3b72-665e-4414-9735-fc8a767fe0c1"
+        "66bbb312-5ce9-4959-bbe2-8e8587e3f571"
       ],
       "topics": [
         "Coding-Decoding",
-        "Number Series",
-        "Gandhi Sagar Dam / Chambal"
+        "Number Series"
       ]
     }
   ],
