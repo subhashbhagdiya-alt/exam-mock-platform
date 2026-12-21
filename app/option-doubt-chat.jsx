@@ -12,12 +12,26 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
   const [explanationError, setExplanationError] = useState("");
   const [optionExplanations, setOptionExplanations] = useState(null);
   const [explanationBusy, setExplanationBusy] = useState(false);
-  // Load both languages once per question; this also fixes stale language data
-  // when the learner switches Hindi/English without changing the question.
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [isOnline, setIsOnline] = useState(true);
+  // Verified explanations are cached locally so they remain readable offline.
   useEffect(() => {
     if (!revealAnswer || hideExplanations || !questionId || !sessionId || !sessionKey) return undefined;
     let active = true;
-    Promise.resolve().then(() => { if (active) setExplanationBusy(true); });
+    const cacheKey = `exampre:option-explanations:${questionId}`;
+    try {
+      const cached = JSON.parse(window.localStorage.getItem(cacheKey) || "null");
+      if (Array.isArray(cached?.hi) && cached.hi.length === 4 && Array.isArray(cached?.en) && cached.en.length === 4) {
+        setOptionExplanations({ hi: cached.hi, en: cached.en });
+      }
+    } catch { /* Ignore unavailable or malformed local cache. */ }
+
+    if (!navigator.onLine) {
+      setExplanationError(hi ? "Offline: पहले से सेव व्याख्या उपलब्ध है; नई व्याख्या के लिए इंटरनेट चाहिए।" : "Offline: saved explanations remain available; internet is required to generate new ones.");
+      return () => { active = false; };
+    }
+
+    setExplanationBusy(true);
     fetch("/api/option-explanations", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -37,6 +51,8 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
           throw new Error(hi ? "चारों विकल्पों की पूरी व्याख्या नहीं मिली। Doubt chat में पूछें।" : "Complete explanations for all four options were not returned. Ask in the doubt chat.");
         }
         setOptionExplanations({ hi: hiOptions, en: enOptions });
+        try { window.localStorage.setItem(cacheKey, JSON.stringify({ hi: hiOptions, en: enOptions, savedAt: Date.now() })); } catch { /* Local storage may be full or disabled. */ }
+        setExplanationError("");
       })
       .catch(error => {
         if (active) setExplanationError(error.message || "Option explanations are unavailable.");
@@ -45,7 +61,76 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
         if (active) setExplanationBusy(false);
       });
     return () => { active = false; };
-  }, [revealAnswer, hideExplanations, questionId, sessionId, sessionKey]);
+  }, [revealAnswer, hideExplanations, questionId, sessionId, sessionKey, hi]);
+
+  useEffect(() => {
+    const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
+    const updateConnection = () => setIsOnline(navigator.onLine);
+    const readQueue = () => {
+      try {
+        const items = JSON.parse(window.localStorage.getItem(queueKey) || "[]");
+        setQueuedCount(Array.isArray(items) ? items.length : 0);
+      } catch { setQueuedCount(0); }
+    };
+    updateConnection();
+    readQueue();
+    window.addEventListener("online", updateConnection);
+    window.addEventListener("offline", updateConnection);
+    return () => {
+      window.removeEventListener("online", updateConnection);
+      window.removeEventListener("offline", updateConnection);
+    };
+  }, [sessionId, questionId]);
+
+  async function flushQueuedDoubts() {
+    if (!sessionId || !sessionKey || !questionId || !navigator.onLine) return;
+    const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
+    let pending = [];
+    try {
+      const stored = JSON.parse(window.localStorage.getItem(queueKey) || "[]");
+      pending = Array.isArray(stored) ? stored : [];
+    } catch { pending = []; }
+    if (!pending.length) { setQueuedCount(0); return; }
+    setBusy(true);
+    setChatError("");
+    const remaining = [];
+    for (const item of pending) {
+      try {
+        const response = await fetch("/api/option-doubt", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            test_session_id: sessionId,
+            test_session_key: sessionKey,
+            question_id: questionId,
+            selected_option_index: item.optionIndex,
+            message: item.text,
+            reveal_answer: revealAnswer
+          }),
+          cache: "no-store"
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.reply) throw new Error(payload.error || "Queued doubt could not be answered.");
+        setMessages(old => [...old, { role: "assistant", text: payload.reply }]);
+      } catch (error) {
+        remaining.push(item, ...pending.slice(pending.indexOf(item) + 1));
+        setChatError(error.message || (hi ? "कुछ Doubts अभी pending हैं।" : "Some doubts are still pending."));
+        break;
+      }
+    }
+    try {
+      if (remaining.length) window.localStorage.setItem(queueKey, JSON.stringify(remaining));
+      else window.localStorage.removeItem(queueKey);
+    } catch { /* Keep the in-memory status even if storage is unavailable. */ }
+    setQueuedCount(remaining.length);
+    setBusy(false);
+  }
+
+  useEffect(() => {
+    const retry = () => { if (navigator.onLine) flushQueuedDoubts(); };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [sessionId, sessionKey, questionId, revealAnswer]);
 
   async function submitDoubt(message, displayedIndex = selected) {
     const text = String(message || "").trim();
@@ -54,8 +139,25 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
     setSelected(displayedIndex);
     setMessages(old => [...old, { role: "user", text, option: displayedIndex }]);
     setPrompt("");
-    setBusy(true);
     setChatError("");
+
+    if (!navigator.onLine) {
+      const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
+      const item = { text, optionIndex: originalIndex, createdAt: Date.now() };
+      try {
+        const stored = JSON.parse(window.localStorage.getItem(queueKey) || "[]");
+        const queue = Array.isArray(stored) ? stored : [];
+        queue.push(item);
+        window.localStorage.setItem(queueKey, JSON.stringify(queue.slice(-20)));
+        setQueuedCount(Math.min(queue.length, 20));
+        setChatError(hi ? "इंटरनेट नहीं है। आपका Doubt सेव है; इंटरनेट लौटने पर AI जवाब देगा।" : "You are offline. Your doubt is saved and will be sent to AI when you reconnect.");
+      } catch {
+        setChatError(hi ? "Offline Doubt सेव नहीं हो पाया।" : "Could not save the offline doubt.");
+      }
+      return;
+    }
+
+    setBusy(true);
     try {
       const response = await fetch("/api/option-doubt", {
         method: "POST",
@@ -74,7 +176,22 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
       if (!response.ok || !payload.reply) throw new Error(payload.error || (hi ? "जवाब नहीं मिल पाया।" : "Could not get an answer."));
       setMessages(old => [...old, { role: "assistant", text: payload.reply }]);
     } catch (error) {
-      setChatError(error.message || (hi ? "Chat अभी उपलब्ध नहीं है।" : "Chat is temporarily unavailable."));
+      if (!navigator.onLine) {
+        const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
+        const item = { text, optionIndex: originalIndex, createdAt: Date.now() };
+        try {
+          const stored = JSON.parse(window.localStorage.getItem(queueKey) || "[]");
+          const queue = Array.isArray(stored) ? stored : [];
+          queue.push(item);
+          window.localStorage.setItem(queueKey, JSON.stringify(queue.slice(-20)));
+          setQueuedCount(Math.min(queue.length, 20));
+          setChatError(hi ? "Connection टूट गया। Doubt सेव है; वापस online होने पर भेजा जाएगा।" : "Connection dropped. Your doubt is queued for the next connection.");
+        } catch {
+          setChatError(error.message || (hi ? "Chat अभी उपलब्ध नहीं है।" : "Chat is temporarily unavailable."));
+        }
+      } else {
+        setChatError(error.message || (hi ? "Chat अभी उपलब्ध नहीं है।" : "Chat is temporarily unavailable."));
+      }
     } finally {
       setBusy(false);
     }
@@ -158,6 +275,8 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
           {busy ? (hi ? "सोच रहा…" : "Thinking…") : (hi ? "पूछें" : "Ask")}
         </button>
       </form>
+      {!isOnline && <p role="status" style={{ fontSize: 12, margin: "7px 0 0", opacity: .8 }}>{hi ? "Offline मोड: सेव व्याख्या पढ़ सकते हैं; नए AI जवाब इंटरनेट लौटने पर मिलेंगे।" : "Offline mode: saved explanations are available; new AI replies require a connection."}</p>}
+      {queuedCount > 0 && <p role="status" style={{ fontSize: 12, margin: "7px 0 0", opacity: .8 }}>{hi ? `${queuedCount} Doubt AI जवाब के लिए queue में हैं।` : `${queuedCount} doubt(s) queued for AI reply.`}</p>}
       {busy && <p role="status" style={{ fontSize: 12, margin: "7px 0 0", opacity: .75 }}>{hi ? "ExamPre AI जवाब तैयार कर रहा है…" : "ExamPre AI is preparing a reply…"}</p>}
       {chatError && <p role="alert" style={{ fontSize: 12, color: "#ff8b8b", margin: "8px 0 0" }}>{chatError}</p>}
     </section>
