@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false }) {
   const hi = language === "hi";
@@ -12,26 +12,12 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
   const [explanationError, setExplanationError] = useState("");
   const [optionExplanations, setOptionExplanations] = useState(null);
   const [explanationBusy, setExplanationBusy] = useState(false);
-  const inputRef = useRef(null);
-
-  // A question change starts a fresh, isolated doubt thread.
-  useEffect(() => {
-    setSelected(0);
-    setPrompt("");
-    setMessages([]);
-    setChatError("");
-    setExplanationError("");
-    setOptionExplanations(null);
-    setExplanationBusy(false);
-  }, [questionId, sessionId]);
-
   // Load both languages once per question; this also fixes stale language data
   // when the learner switches Hindi/English without changing the question.
   useEffect(() => {
     if (!revealAnswer || !questionId || !sessionId || !sessionKey) return undefined;
     let active = true;
-    setExplanationBusy(true);
-    setExplanationError("");
+    Promise.resolve().then(() => { if (active) setExplanationBusy(true); });
     fetch("/api/option-explanations", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -167,7 +153,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
       )}
 
       <form onSubmit={askFromInput} style={{ display: "flex", gap: 7 }}>
-        <input ref={inputRef} value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={700} placeholder={hi ? "जैसे: विकल्प B गलत क्यों है?" : "e.g. Why is option B incorrect?"} aria-label={hi ? "विकल्प पर सवाल" : "Ask about this option"} style={{ flex: 1, minWidth: 0, padding: "11px 12px", borderRadius: 11, border: "1px solid rgba(150,150,170,.35)", background: "rgba(20,20,30,.22)", color: "inherit" }} />
+        <input value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={700} placeholder={hi ? "जैसे: विकल्प B गलत क्यों है?" : "e.g. Why is option B incorrect?"} aria-label={hi ? "विकल्प पर सवाल" : "Ask about this option"} style={{ flex: 1, minWidth: 0, padding: "11px 12px", borderRadius: 11, border: "1px solid rgba(150,150,170,.35)", background: "rgba(20,20,30,.22)", color: "inherit" }} />
         <button type="submit" disabled={busy || !prompt.trim()} className="primary-button" style={{ padding: "0 14px", minWidth: 68 }}>
           {busy ? (hi ? "सोच रहा…" : "Thinking…") : (hi ? "पूछें" : "Ask")}
         </button>
