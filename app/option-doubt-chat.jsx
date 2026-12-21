@@ -22,7 +22,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
     try {
       const cached = JSON.parse(window.localStorage.getItem(cacheKey) || "null");
       if (Array.isArray(cached?.hi) && cached.hi.length === 4 && Array.isArray(cached?.en) && cached.en.length === 4) {
-        setOptionExplanations({ hi: cached.hi, en: cached.en });
+        queueMicrotask(() => { if (active) setOptionExplanations({ hi: cached.hi, en: cached.en }); });
       }
     } catch { /* Ignore unavailable or malformed local cache. */ }
 
