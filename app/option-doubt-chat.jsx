@@ -128,6 +128,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
 
   useEffect(() => {
     const retry = () => { if (navigator.onLine) flushQueuedDoubts(); };
+    if (navigator.onLine) flushQueuedDoubts();
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, [sessionId, sessionKey, questionId, revealAnswer]);
