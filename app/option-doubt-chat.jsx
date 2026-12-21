@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false }) {
+export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false, hideExplanations = false }) {
   const hi = language === "hi";
   const [selected, setSelected] = useState(0);
   const [prompt, setPrompt] = useState("");
@@ -15,7 +15,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
   // Load both languages once per question; this also fixes stale language data
   // when the learner switches Hindi/English without changing the question.
   useEffect(() => {
-    if (!revealAnswer || !questionId || !sessionId || !sessionKey) return undefined;
+    if (!revealAnswer || hideExplanations || !questionId || !sessionId || !sessionKey) return undefined;
     let active = true;
     Promise.resolve().then(() => { if (active) setExplanationBusy(true); });
     fetch("/api/option-explanations", {
@@ -45,7 +45,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
         if (active) setExplanationBusy(false);
       });
     return () => { active = false; };
-  }, [revealAnswer, questionId, sessionId, sessionKey]);
+  }, [revealAnswer, hideExplanations, questionId, sessionId, sessionKey]);
 
   async function submitDoubt(message, displayedIndex = selected) {
     const text = String(message || "").trim();
@@ -91,7 +91,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
 
   return (
     <section className="option-doubt-chat" aria-label={hi ? "विकल्प व्याख्या और Doubt Chat" : "Option explanations and doubt chat"} style={{ marginTop: 16, padding: 14, border: "1px solid rgba(145,130,255,.28)", borderRadius: 16, background: "rgba(92,74,160,.08)" }}>
-      {revealAnswer && (
+      {revealAnswer && !hideExplanations && (
         <div style={{ marginBottom: 14 }}>
           <b>{hi ? "चारों विकल्पों की व्याख्या" : "Explanation of all four options"}</b>
           {explanationBusy && <p role="status" style={{ fontSize: 12, opacity: .75 }}>{hi ? "चारों विकल्पों का विश्लेषण तैयार हो रहा है…" : "Preparing explanations for all four options…"}</p>}
