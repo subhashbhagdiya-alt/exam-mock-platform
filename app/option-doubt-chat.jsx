@@ -1,9 +1,22 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function OptionDoubtChat({ questionId, sessionId, sessionKey, question, options, optionOrder, language = "hi", revealAnswer = false }) {
   const [selected, setSelected] = useState(0), [prompt, setPrompt] = useState(""), [messages, setMessages] = useState([]), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const hi = language === "hi";
+  const [optionExplanations, setOptionExplanations] = useState(null);
+  const [explanationBusy, setExplanationBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!revealAnswer || optionExplanations) return () => { active = false; };
+    setExplanationBusy(true);
+    fetch("/api/option-explanations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ test_session_id: sessionId, test_session_key: sessionKey, question_id: questionId }), cache: "no-store" })
+      .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || "Could not load option explanations"); return payload; })
+      .then(payload => { if (active) setOptionExplanations(hi ? payload.option_explanations_hi : payload.option_explanations_en); })
+      .catch(e => { if (active) setError(e.message || "Option explanations unavailable"); })
+      .finally(() => { if (active) setExplanationBusy(false); });
+    return () => { active = false; };
+  }, [revealAnswer, questionId, sessionId, sessionKey, hi, optionExplanations]);
   async function ask(event) {
     event.preventDefault();
     if (busy || !prompt.trim()) return;
@@ -17,6 +30,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, que
     } catch (e) { setError(e.message || "Chat unavailable"); } finally { setBusy(false); }
   }
   return <section className="option-doubt-chat" style={{marginTop:16,padding:14,border:"1px solid rgba(145,130,255,.28)",borderRadius:16,background:"rgba(92,74,160,.08)"}}>
+    {revealAnswer && <div style={{marginBottom:14}}><b>{hi ? "चारों विकल्पों की व्याख्या" : "Explanation of all four options"}</b>{explanationBusy && <p style={{fontSize:12,opacity:.75}}>{hi ? "चारों विकल्पों का विश्लेषण तैयार हो रहा है…" : "Preparing explanations for all four options…"}</p>}{Array.isArray(optionExplanations) && optionExplanations.length===4 && <div style={{display:"grid",gap:7,marginTop:8}}>{optionExplanations.map((explanation,index)=><div key={index} style={{padding:9,borderRadius:10,background:"rgba(120,120,140,.12)",fontSize:13}}><b>{String.fromCharCode(65+index)}. {options[index]}</b><div>{explanation}</div></div>)}</div>}</div>}
     <div style={{fontWeight:750,marginBottom:5}}>{hi ? "किसी भी विकल्प पर Doubt पूछें" : "Ask a doubt about any option"}</div>
     <p style={{fontSize:12,opacity:.76,margin:"0 0 10px"}}>{hi ? "A/B/C/D चुनें और अपना सवाल लिखें। टेस्ट छोड़े बिना यहीं जवाब मिलेगा।" : "Choose A/B/C/D and type your question without leaving the test."}</p>
     <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:7,marginBottom:10}}>
