@@ -37,14 +37,25 @@ export async function POST(request) {
       "Create accurate option-by-option explanations for a competitive-exam multiple-choice question.",
       "Return both Hindi and simple English. Exactly four short explanations in original option order A,B,C,D.",
       "For each option explain why it is correct or incorrect. Never change the verified answer index. Do not invent facts; if an option is ambiguous, say so.",
-      JSON.stringify({ question:q.question_hi||q.question_en, subject:q.subject, topic:q.topic, options:opts, correct_option_index:q.answer_index, existing_general_explanation:q.explanation_hi||q.explanation_en||"" }),
+      JSON.stringify({ question:q.question_hi||q.question_en, subject:q.subject, topic:q.topic, options:opts, correct_option_index:q.answer_index, existing_general_explanation:q.explanation_hi||q.explanation_en||"", existing_option_explanations_hi:hi, existing_option_explanations_en:en }),
       'Return JSON only: {"option_explanations_hi":["...","...","...","..."],"option_explanations_en":["...","...","...","..."]}'
     ].join("\n\n");
     const generated=await callAiJson(ai,prompt,2600,{deadlineAt:Date.now()+24000});
-    hi=Array.isArray(generated?.option_explanations_hi)&&generated.option_explanations_hi.length===4?generated.option_explanations_hi:null;
-    en=Array.isArray(generated?.option_explanations_en)&&generated.option_explanations_en.length===4?generated.option_explanations_en:null;
+    const generatedHi=Array.isArray(generated?.option_explanations_hi)&&generated.option_explanations_hi.length===4?generated.option_explanations_hi:null;
+    const generatedEn=Array.isArray(generated?.option_explanations_en)&&generated.option_explanations_en.length===4?generated.option_explanations_en:null;
+    hi=hi||generatedHi;
+    en=en||generatedEn;
     if (!hi || !en || [...hi,...en].some(x=>typeof x!=="string"||!x.trim())) return json({ error:"AI could not prepare complete four-option explanations. Please use the doubt chat." },502);
-    return json({ option_explanations_hi:hi, option_explanations_en:en, generated:true });
+
+    // Cache verified explanations so the next learner gets instant feedback
+    // instead of paying the generation latency again for this same question.
+    const { error: cacheError } = await db.from("question_bank")
+      .update({ option_explanations_hi:hi, option_explanations_en:en })
+      .eq("id",question_id)
+      .eq("active",true)
+      .eq("verified",true);
+    if (cacheError) console.warn("option explanation cache write failed",cacheError.message);
+    return json({ option_explanations_hi:hi, option_explanations_en:en, generated:true, cached:!cacheError });
   } catch (error) {
     console.error("option explanations failed",error?.message||error);
     return json({ error:"Could not prepare option explanations. Try again." },500);
