@@ -27,9 +27,9 @@ assert.ok(chat.includes("window.localStorage.setItem(cacheKey"), "Online explana
 assert.ok(chat.includes("window.localStorage.getItem(cacheKey"), "Previously saved explanations must load when offline.");
 assert.ok(chat.includes("if (!navigator.onLine)"), "The explanation flow must detect offline state instead of claiming live AI is available.");
 assert.ok(chat.includes("exampre:ai-doubt-queue:"), "Offline learner doubts must be queued per test session and question.");
-assert.ok(chat.includes("createdAt: Date.now()") && chat.includes("optionIndex: originalIndex"), "Queued doubts must retain their original option mapping and creation time.");
+assert.ok(chat.includes("optionIndex: originalIndex") && !chat.includes("test_session_key: sessionKey, text"), "Queued doubts must retain their original option mapping without persisting session secrets.");
 assert.ok(chat.includes("window.addEventListener(\"online\", retry)"), "Queued doubts must retry automatically when connectivity returns.");
-assert.ok(chat.includes("if (navigator.onLine) flushQueuedDoubts()"), "Previously queued doubts must retry when the learner reopens the question online.");
+assert.ok(chat.includes("if (navigator.onLine) queueMicrotask(retry)"), "Previously queued doubts must retry when the learner reopens the question online.");
 assert.ok(chat.includes("setQueuedCount(remaining.length)"), "The UI must expose the remaining queued-doubt count.");
 assert.ok(chat.includes("test_session_key: sessionKey"), "The session key must be supplied only at send time, not persisted in the offline queue.");
 assert.ok(page.includes("<OptionDoubtChat") && page.includes("examName"), "The same doubt-chat component must remain in the shared exam test runner, not an RRB-only screen.");
