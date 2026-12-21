@@ -13,20 +13,13 @@ export async function POST(request) {
   if (!rate.allowed) return json({ error: "बहुत जल्दी-जल्दी सवाल भेजे गए। एक मिनट बाद फिर कोशिश करें।" }, 429);
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const authKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key || !authKey) return json({ error: "Doubt chat service is not configured." }, 503);
+  if (!url || !key) return json({ error: "Doubt chat service is not configured." }, 503);
   try {
     const raw = await request.text();
     if (Buffer.byteLength(raw, "utf8") > 12000) return json({ error: "Request too large." }, 413);
     const body = JSON.parse(raw);
     const { test_session_id, test_session_key, question_id, selected_option_index, message } = body || {};
     if (!/^[0-9a-f-]{36}$/i.test(String(test_session_id||"")) || !/^[0-9a-f-]{36}$/i.test(String(question_id||"")) || typeof test_session_key !== "string" || test_session_key.length < 20 || !Number.isInteger(selected_option_index) || selected_option_index < 0 || selected_option_index > 3 || typeof message !== "string" || !message.trim() || message.length > 700) return json({ error: "Invalid doubt request." }, 400);
-    const auth = request.headers.get("authorization") || "";
-    if (!auth.startsWith("Bearer ")) return json({ error: "Doubt chat के लिए login करें।" }, 401);
-    const token = auth.slice(7).trim();
-    const authClient = createClient(url, authKey, { auth: { autoRefreshToken: false, persistSession: false }, global: { headers: { Authorization: "Bearer " + token } } });
-    const { data: userData, error: authError } = await authClient.auth.getUser(token);
-    if (authError || !userData?.user?.id) return json({ error: "Login session expired. दोबारा login करें।" }, 401);
     const db = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
     const [sessionResult, questionResult] = await Promise.all([
       db.from("mock_test_sessions").select("id,exam_id,question_ids,expires_at,submitted_at").eq("id",test_session_id).eq("session_key",test_session_key).is("submitted_at",null).gt("expires_at",new Date().toISOString()).maybeSingle(),
