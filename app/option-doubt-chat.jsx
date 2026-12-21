@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false, hideExplanations = false }) {
   const hi = language === "hi";
@@ -82,7 +82,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
     };
   }, [sessionId, questionId]);
 
-  async function flushQueuedDoubts() {
+  const flushQueuedDoubts = useCallback(async function flushQueuedDoubts() {
     if (!sessionId || !sessionKey || !questionId || !navigator.onLine) return;
     const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
     let pending = [];
@@ -124,14 +124,14 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
     } catch { /* Keep the in-memory status even if storage is unavailable. */ }
     setQueuedCount(remaining.length);
     setBusy(false);
-  }
+  }, [sessionId, sessionKey, questionId, revealAnswer, hi]);
 
   useEffect(() => {
-    const retry = () => { if (navigator.onLine) flushQueuedDoubts(); };
-    if (navigator.onLine) flushQueuedDoubts();
+    const retry = () => { if (navigator.onLine) void flushQueuedDoubts(); };
+    if (navigator.onLine) queueMicrotask(retry);
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
-  }, [sessionId, sessionKey, questionId, revealAnswer]);
+  }, [flushQueuedDoubts]);
 
   async function submitDoubt(message, displayedIndex = selected) {
     const text = String(message || "").trim();
@@ -144,7 +144,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
 
     if (!navigator.onLine) {
       const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
-      const item = { text, optionIndex: originalIndex, createdAt: Date.now() };
+      const item = { text, optionIndex: originalIndex };
       try {
         const stored = JSON.parse(window.localStorage.getItem(queueKey) || "[]");
         const queue = Array.isArray(stored) ? stored : [];
@@ -179,7 +179,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
     } catch (error) {
       if (!navigator.onLine) {
         const queueKey = `exampre:ai-doubt-queue:${sessionId}:${questionId}`;
-        const item = { text, optionIndex: originalIndex, createdAt: Date.now() };
+        const item = { text, optionIndex: originalIndex };
         try {
           const stored = JSON.parse(window.localStorage.getItem(queueKey) || "[]");
           const queue = Array.isArray(stored) ? stored : [];
