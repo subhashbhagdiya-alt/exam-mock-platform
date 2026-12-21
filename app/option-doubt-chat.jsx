@@ -39,7 +39,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
         setOptionExplanations({ hi: hiOptions, en: enOptions });
       })
       .catch(error => {
-        if (active) setExplanationError(error.message || (hi ? "विकल्पों की व्याख्या उपलब्ध नहीं है।" : "Option explanations are unavailable."));
+        if (active) setExplanationError(error.message || "Option explanations are unavailable.");
       })
       .finally(() => {
         if (active) setExplanationBusy(false);
