@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ArrowRight, Award, CalendarDays, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Download, FileText, Flame, Flag, Globe2, GraduationCap, Home, Info, Languages, ListChecks, RotateCcw, Search, ShieldCheck, Settings, SlidersHorizontal, Sparkles, Target, Trophy, Upload, X } from "lucide-react";
 import { scorePaperQuiz } from "../lib/paper-analysis-quiz.mjs";
 import OptionDoubtChat from "./option-doubt-chat";
+import PaperOptionTutor from "./paper-option-tutor";
 import { MAX_PAPER_FILE_BYTES, isSupportedPaperFile } from "../lib/paper-analysis-upload.mjs";
 import { openPaperFilePicker } from "../lib/paper-file-picker.mjs";
 import { isMobileNavigationViewport, MOBILE_NAV_REVEAL_DELAY_MS } from "../lib/mobile-navigation.mjs";
@@ -2670,7 +2671,12 @@ export default function HomePage() {
                       (paperQuizSubmitted && selected && !correct ? " is-wrong" : "");
                     return <li key={optionIndex}><button type="button" className={optionClass} aria-pressed={selected} disabled={paperQuizSubmitted} onClick={() => setPaperQuizAnswers((previous) => ({ ...previous, [index]: optionIndex }))}><span className="paper-option-letter">{String.fromCharCode(65 + optionIndex)}.</span><span className="paper-option-text">{option}</span>{paperQuizSubmitted && correct && <CheckCircle2 size={16}/>}{paperQuizSubmitted && selected && !correct && <X size={16}/>}</button></li>;
                   })}</ol>
-                  {paperQuizSubmitted && <div className="paper-answer-explanation"><b>{t("सही उत्तर","Correct answer")}: {options[question.answer_index]}</b><p>{hi ? question.explanation_hi : question.explanation_en}</p></div>}
+                  {paperQuizSubmitted && <div className="paper-answer-explanation"><b>{t("सही उत्तर","Correct answer")}: {options[question.answer_index]}</b><p>{questionLanguage === "hi" ? question.explanation_hi : question.explanation_en}</p>
+                    <div className="paper-option-explanations"><b>{t("चारों विकल्पों का विश्लेषण","All four options explained")}</b>
+                      {options.map((option, optionIndex) => <section key={optionIndex}><b>{String.fromCharCode(65 + optionIndex)}. {option} — {optionIndex === question.answer_index ? t("सही","Correct") : t("गलत","Incorrect")}</b><p>{(questionLanguage === "hi" ? question.option_explanations_hi : question.option_explanations_en)?.[optionIndex]}</p></section>)}
+                    </div>
+                  </div>}
+                  <PaperOptionTutor key={index} question={question} options={options} language={questionLanguage} revealAnswer={paperQuizSubmitted} />
                 </article>;
               })}
               {paperQuizSubmitted && <button type="button" className="secondary-button" onClick={() => { setPaperQuizAnswers({}); setPaperQuizSubmitted(false); }}><RotateCcw size={16}/>{t("फिर से अभ्यास करें","Practice again")}</button>}
