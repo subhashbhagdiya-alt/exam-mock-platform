@@ -1,0 +1,95 @@
+{
+  "generated_for": "ExamPre",
+  "research_date": "2026-12-21",
+  "exam_name": "MPESB Police Constable GD 2026",
+  "policy": "All questions are original curated practice inspired by candidate-feedback topic reports. They are not verbatim recalled questions, official questions, or PYQs. Every listed question was answer-key and explanation checked before activation.",
+  "batches": [
+    {
+      "shift": "19 Dec 2026 Shift 1",
+      "source_url": "https://superpathshala.com/mp-police-constable-gd-exam-analysis-19-dec-2026-shift-1/",
+      "inserted_count": 5,
+      "activated_count": 5,
+      "question_ids": [
+        "6267182e-8dcf-4f4b-80d8-6645235c6043",
+        "9517a53c-49a0-4164-b2a4-5d0c161dd876",
+        "4f22a431-b069-4348-bbb4-50c11a8c8ef9",
+        "18fe21ac-0ac9-497d-ba53-c5cc9bf12265",
+        "46646f16-829b-4707-84e4-b1ed6d0e0dad"
+      ],
+      "topics": [
+        "Mensuration - Cone",
+        "Average",
+        "Tyndall Effect",
+        "Valency / Chemical Formula",
+        "MP History - Tripuri"
+      ]
+    },
+    {
+      "shift": "19 Dec 2026 Shift 2",
+      "source_url": "https://superpathshala.com/mp-police-constable-gd-exam-analysis-19-dec-2026-shift-2/",
+      "inserted_count": 5,
+      "activated_count": 5,
+      "question_ids": [
+        "808dfde0-e846-4891-bce0-6280140d8b50",
+        "d992c07a-1acf-41fd-a5bc-d527e2bbddb9",
+        "262068c5-a82c-4b0b-a7cd-5943f3f53c14",
+        "738de081-7761-46c9-a098-0fc5a9886e82",
+        "6806fa21-a088-49f9-b86e-737867694dd3"
+      ],
+      "topics": [
+        "Time and Work",
+        "Clock",
+        "Article 262",
+        "Weight / W=mg",
+        "Acids in Aqueous Solution"
+      ]
+    },
+    {
+      "shift": "18 Dec 2026 Shift 2 — next-shift practice",
+      "source_url": "https://superpathshala.com/mp-police-constable-gd-exam-analysis-18-dec-2026-shift-2/",
+      "inserted_count": 7,
+      "activated_count": 7,
+      "question_ids": [
+        "28d915f6-7788-4768-a4d1-80171a03c324",
+        "081590e6-4be9-40da-b551-a07eec5aa9be",
+        "6cd7e5e8-1423-4fde-a1ac-9e340c86a20e",
+        "25ff3a8a-199f-464a-b3bc-bb6716784032",
+        "e4f8a526-8cd4-4f3f-806a-32f188c57220",
+        "6ec36c19-605b-44f8-8888-9fb780ca2935",
+        "08d37d73-abcd-47ea-a5a1-ebd997b3d8b8"
+      ],
+      "topics": [
+        "Probability - Playing Cards",
+        "Mensuration - Cube Volume",
+        "Profit and Loss - Discount",
+        "Statement and Conclusion",
+        "Ammonia Composition",
+        "Resistance and Resistivity",
+        "Article 324"
+      ]
+    },
+    {
+      "shift": "19 Dec 2026 Shift 2 — next-shift practice",
+      "source_url": "https://superpathshala.com/mp-police-constable-gd-exam-analysis-19-dec-2026-shift-2/",
+      "inserted_count": 3,
+      "activated_count": 3,
+      "question_ids": [
+        "5bca1486-baba-4ad1-bfde-2da01fff30c5",
+        "66bbb312-5ce9-4959-bbe2-8e8587e3f571",
+        "8f3c3b72-665e-4414-9735-fc8a767fe0c1"
+      ],
+      "topics": [
+        "Coding-Decoding",
+        "Number Series",
+        "Gandhi Sagar Dam / Chambal"
+      ]
+    }
+  ],
+  "status": {
+    "source_type": "curated",
+    "verified": true,
+    "active": true,
+    "review_note": "Question stems, answer keys, Hindi/English explanations and all four option explanations checked. Maths steps/shortcuts/exam tips completed where applicable.",
+    "live_total": 20
+  }
+}
