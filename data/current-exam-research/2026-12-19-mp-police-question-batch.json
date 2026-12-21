@@ -1,8 +1,8 @@
 {
   "generated_for": "ExamPre",
-  "research_date": "2026-12-20",
+  "research_date": "2026-12-21",
   "exam_name": "MPESB Police Constable GD 2026",
-  "policy": "All entries below are newly authored curated practice questions inspired by candidate-feedback topic reports. They are not verbatim recalled questions, official questions, or PYQs. All are staged inactive and unverified pending quality review.",
+  "policy": "All entries are original curated practice inspired by candidate-feedback topic reports. The 10 questions were answer-key and explanation checked and are now active/verified. They are not verbatim recalled questions, official questions, or PYQs.",
   "batches": [
     {
       "shift": "19 Dec 2026 Shift 1",
@@ -45,8 +45,8 @@
   ],
   "status": {
     "source_type": "curated",
-    "verified": false,
-    "active": false,
-    "reason": "Awaiting question-quality review; not yet available in live tests."
+    "verified": true,
+    "active": true,
+    "reason": "All 10 questions were answer-key and explanation checked; activated in live practice on 21 Dec 2026."
   }
 }
