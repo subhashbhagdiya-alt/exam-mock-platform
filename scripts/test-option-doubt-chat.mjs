@@ -19,6 +19,7 @@ assert.ok(route.includes('.eq("session_key",test_session_key)'), "Explanation re
 assert.ok(route.includes("session.question_ids?.includes(question_id)"), "Explanation requests must be restricted to questions in the active test.");
 assert.ok(route.includes(".update({ option_explanations_hi:hi, option_explanations_en:en })"), "Newly generated bilingual explanations must be cached for future learners.");
 assert.ok(doubtRoute.includes("selected_option_index") && doubtRoute.includes("learner_doubt"), "The AI doubt endpoint must receive the selected option and learner question.");
+assert.ok(doubtRoute.includes("competitive-exam tutor") && !doubtRoute.includes("RRB ALP exam tutor"), "The inline tutor must adapt to the current exam instead of hardcoding RRB ALP.");
 assert.ok(page.includes("<OptionDoubtChat"), "The inline doubt chat must remain embedded in the question flow.");
 
 console.log("Per-question option explanations, one-tap option doubt chat, and cache checks passed.");
