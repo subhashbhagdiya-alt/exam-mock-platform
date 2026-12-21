@@ -40,3 +40,7 @@ Candidate-feedback pages report reasoning topics such as coding, series, blood r
 - Super Pathshala 19 Dec Shift 2 candidate feedback: https://superpathshala.com/mp-police-constable-gd-exam-analysis-19-dec-2026-shift-2/
 - Super Pathshala 18 Dec Shift 1 / Shift 2 candidate feedback (links above).
 - These reports do not establish official section-wise question counts. Candidate estimates differ; do not treat good-attempt or difficulty claims as official statistics.
+
+
+## Update — 21 Dec 2026
+The 10 questions previously staged from the 19 Dec Shift 1 and Shift 2 reports were answer-key and explanation checked and activated in the live question bank. Ten additional curated questions were also added on 21 Dec; see `2026-12-21-mp-police-question-batch.json` and `2026-12-21-mp-police-shift-analysis.md`. Current MP Police bank snapshot: 1,518 total; 1,272 active+verified. The added questions remain curated practice, not official PYQ or verbatim recall.
