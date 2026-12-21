@@ -59,7 +59,7 @@ This is a prioritisation list based on recurring topic signals, not a forecast o
 - 10 additional original bilingual practice questions were added and checked: probability (cards), cube volume, discount/profit, coding, number series, statement-conclusion, ammonia composition, resistance/resistivity, Article 324 and Gandhi Sagar Dam.
 - All 20 have four Hindi and four English option explanations. The three maths additions include worked steps, shortcuts and exam tips.
 - These are `source_type=curated`, not official PYQ or verbatim memory-based questions.
-- Live MP Police bank snapshot after the update: 1,518 total rows; 1,272 active+verified (1,153 curated and 119 memory-based). The 20 additions account for the increase from 1,252 to 1,272 active+verified.
+- Live MP Police bank snapshot after the update: 1,518 total rows; 1,272 active+verified (1,153 curated and 119 memory-based). The live availability API returns 1,252 unique questions after filtering 20 pre-existing duplicate rows. All 20 new additions are distinct from existing questions under the app's normalization/deduplication rule.
 
 ## Sources and limitations
 - 18 Dec Shift 1: https://superpathshala.com/mp-police-constable-gd-exam-analysis-18-dec-2026-shift-1/
