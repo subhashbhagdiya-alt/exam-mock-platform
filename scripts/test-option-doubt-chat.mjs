@@ -9,6 +9,7 @@ const page = read("app/page.jsx");
 
 assert.ok(page.includes('key={`${testSessionId}:${q.sourceId}`}' ), "The doubt chat must remount for each active question/session to clear stale state.");
 assert.ok(chat.includes("option_explanations_hi") && chat.includes("option_explanations_en"), "Both Hindi and English option explanations must load.");
+assert.ok(chat.includes("hideExplanations") && page.includes("hideExplanations={Boolean("), "Avoid duplicate explanation panels when the main answer review already has all four explanations.");
 assert.ok(chat.includes("explanations[originalIndex]"), "Explanations must follow original option indices after option shuffling.");
 assert.ok(chat.includes("submitDoubt(quickExplain, index)"), "Each displayed option must have a one-tap AI explanation action.");
 assert.ok(chat.includes("submitDoubt(quickWhy, selected)"), "Learners must be able to ask why an option is correct or incorrect.");
