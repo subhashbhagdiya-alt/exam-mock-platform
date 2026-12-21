@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-export default function OptionDoubtChat({ questionId, sessionId, sessionKey, question, options, optionOrder, language = "hi", revealAnswer = false }) {
+export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false }) {
   const [selected, setSelected] = useState(0), [prompt, setPrompt] = useState(""), [messages, setMessages] = useState([]), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const hi = language === "hi";
   const [optionExplanations, setOptionExplanations] = useState(null);
@@ -9,7 +9,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, que
   useEffect(() => {
     let active = true;
     if (!revealAnswer || optionExplanations) return () => { active = false; };
-    setExplanationBusy(true);
+    Promise.resolve().then(() => { if (active) setExplanationBusy(true); });
     fetch("/api/option-explanations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ test_session_id: sessionId, test_session_key: sessionKey, question_id: questionId }), cache: "no-store" })
       .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || "Could not load option explanations"); return payload; })
       .then(payload => { if (active) setOptionExplanations(hi ? payload.option_explanations_hi : payload.option_explanations_en); })
