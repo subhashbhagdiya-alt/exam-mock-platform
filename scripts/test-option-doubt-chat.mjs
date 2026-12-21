@@ -7,8 +7,7 @@ const route = read("app/api/option-explanations/route.js");
 const doubtRoute = read("app/api/option-doubt/route.js");
 const page = read("app/page.jsx");
 
-assert.ok(chat.includes("[questionId, sessionId]"), "Doubt thread and explanations must reset when the active question changes.");
-assert.ok(chat.includes("setMessages([])") && chat.includes("setOptionExplanations(null)"), "Old question chat and explanations must not leak into the next question.");
+assert.ok(page.includes('key={`${testSessionId}:${q.sourceId}`}' ), "The doubt chat must remount for each active question/session to clear stale state.");
 assert.ok(chat.includes("option_explanations_hi") && chat.includes("option_explanations_en"), "Both Hindi and English option explanations must load.");
 assert.ok(chat.includes("explanations[originalIndex]"), "Explanations must follow original option indices after option shuffling.");
 assert.ok(chat.includes("submitDoubt(quickExplain, index)"), "Each displayed option must have a one-tap AI explanation action.");
