@@ -1,43 +1,165 @@
 "use client";
+
 import { useEffect, useState } from "react";
 
-export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false }) {
-  const [selected, setSelected] = useState(0), [prompt, setPrompt] = useState(""), [messages, setMessages] = useState([]), [busy, setBusy] = useState(false), [error, setError] = useState("");
+export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false, hideExplanations = false }) {
   const hi = language === "hi";
+  const [selected, setSelected] = useState(0);
+  const [prompt, setPrompt] = useState("");
+  const [messages, setMessages] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [chatError, setChatError] = useState("");
+  const [explanationError, setExplanationError] = useState("");
   const [optionExplanations, setOptionExplanations] = useState(null);
   const [explanationBusy, setExplanationBusy] = useState(false);
+  // Load both languages once per question; this also fixes stale language data
+  // when the learner switches Hindi/English without changing the question.
   useEffect(() => {
+    if (!revealAnswer || hideExplanations || !questionId || !sessionId || !sessionKey) return undefined;
     let active = true;
-    if (!revealAnswer || optionExplanations) return () => { active = false; };
     Promise.resolve().then(() => { if (active) setExplanationBusy(true); });
-    fetch("/api/option-explanations", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ test_session_id: sessionId, test_session_key: sessionKey, question_id: questionId }), cache: "no-store" })
-      .then(async response => { const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error || "Could not load option explanations"); return payload; })
-      .then(payload => { if (active) setOptionExplanations(hi ? payload.option_explanations_hi : payload.option_explanations_en); })
-      .catch(e => { if (active) setError(e.message || "Option explanations unavailable"); })
-      .finally(() => { if (active) setExplanationBusy(false); });
+    fetch("/api/option-explanations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ test_session_id: sessionId, test_session_key: sessionKey, question_id: questionId }),
+      cache: "no-store"
+    })
+      .then(async response => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "Could not load option explanations");
+        return payload;
+      })
+      .then(payload => {
+        if (!active) return;
+        const hiOptions = payload.option_explanations_hi;
+        const enOptions = payload.option_explanations_en;
+        if (!Array.isArray(hiOptions) || hiOptions.length !== 4 || !Array.isArray(enOptions) || enOptions.length !== 4) {
+          throw new Error(hi ? "चारों विकल्पों की पूरी व्याख्या नहीं मिली। Doubt chat में पूछें।" : "Complete explanations for all four options were not returned. Ask in the doubt chat.");
+        }
+        setOptionExplanations({ hi: hiOptions, en: enOptions });
+      })
+      .catch(error => {
+        if (active) setExplanationError(error.message || "Option explanations are unavailable.");
+      })
+      .finally(() => {
+        if (active) setExplanationBusy(false);
+      });
     return () => { active = false; };
-  }, [revealAnswer, questionId, sessionId, sessionKey, hi, optionExplanations]);
-  async function ask(event) {
-    event.preventDefault();
-    if (busy || !prompt.trim()) return;
-    const text = prompt.trim(), optionIndex = Number(optionOrder?.[selected] ?? selected);
-    setMessages(old => [...old, { role: "user", text, option: selected }]); setPrompt(""); setBusy(true); setError("");
+  }, [revealAnswer, hideExplanations, questionId, sessionId, sessionKey]);
+
+  async function submitDoubt(message, displayedIndex = selected) {
+    const text = String(message || "").trim();
+    if (busy || !text || !Number.isInteger(displayedIndex) || displayedIndex < 0 || displayedIndex > 3) return;
+    const originalIndex = Number(optionOrder?.[displayedIndex] ?? displayedIndex);
+    setSelected(displayedIndex);
+    setMessages(old => [...old, { role: "user", text, option: displayedIndex }]);
+    setPrompt("");
+    setBusy(true);
+    setChatError("");
     try {
-      const response = await fetch("/api/option-doubt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ test_session_id: sessionId, test_session_key: sessionKey, question_id: questionId, selected_option_index: optionIndex, message: text, reveal_answer: revealAnswer }), cache: "no-store" });
+      const response = await fetch("/api/option-doubt", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          test_session_id: sessionId,
+          test_session_key: sessionKey,
+          question_id: questionId,
+          selected_option_index: originalIndex,
+          message: text,
+          reveal_answer: revealAnswer
+        }),
+        cache: "no-store"
+      });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || !payload.reply) throw new Error(payload.error || (hi ? "जवाब नहीं मिल पाया।" : "Could not get an answer."));
       setMessages(old => [...old, { role: "assistant", text: payload.reply }]);
-    } catch (e) { setError(e.message || "Chat unavailable"); } finally { setBusy(false); }
+    } catch (error) {
+      setChatError(error.message || (hi ? "Chat अभी उपलब्ध नहीं है।" : "Chat is temporarily unavailable."));
+    } finally {
+      setBusy(false);
+    }
   }
-  return <section className="option-doubt-chat" style={{marginTop:16,padding:14,border:"1px solid rgba(145,130,255,.28)",borderRadius:16,background:"rgba(92,74,160,.08)"}}>
-    {revealAnswer && <div style={{marginBottom:14}}><b>{hi ? "चारों विकल्पों की व्याख्या" : "Explanation of all four options"}</b>{explanationBusy && <p style={{fontSize:12,opacity:.75}}>{hi ? "चारों विकल्पों का विश्लेषण तैयार हो रहा है…" : "Preparing explanations for all four options…"}</p>}{Array.isArray(optionExplanations) && optionExplanations.length===4 && <div style={{display:"grid",gap:7,marginTop:8}}>{options.map((option,index)=><div key={index} style={{padding:9,borderRadius:10,background:"rgba(120,120,140,.12)",fontSize:13}}><b>{String.fromCharCode(65+index)}. {option}</b><div>{optionExplanations[Number(optionOrder?.[index] ?? index)]}</div></div>)}</div>}</div>}
-    <div style={{fontWeight:750,marginBottom:5}}>{hi ? "किसी भी विकल्प पर Doubt पूछें" : "Ask a doubt about any option"}</div>
-    <p style={{fontSize:12,opacity:.76,margin:"0 0 10px"}}>{hi ? "A/B/C/D चुनें और अपना सवाल लिखें। टेस्ट छोड़े बिना यहीं जवाब मिलेगा।" : "Choose A/B/C/D and type your question without leaving the test."}</p>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:7,marginBottom:10}}>
-      {options.map((option,index)=><button type="button" key={index} onClick={()=>setSelected(index)} aria-pressed={selected===index} style={{padding:"9px 5px",borderRadius:10,border:selected===index?"1px solid #a99aff":"1px solid rgba(150,150,170,.28)",background:selected===index?"rgba(125,105,235,.2)":"transparent",color:"inherit",fontSize:12,fontWeight:650,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{String.fromCharCode(65+index)} · {option}</button>)}
-    </div>
-    {messages.length>0 && <div aria-live="polite" style={{display:"grid",gap:8,maxHeight:240,overflowY:"auto",marginBottom:10}}>{messages.map((m,i)=><div key={i} style={{justifySelf:m.role==="user"?"end":"stretch",maxWidth:"95%",padding:10,borderRadius:12,background:m.role==="user"?"rgba(125,105,235,.18)":"rgba(120,120,140,.12)",fontSize:13,whiteSpace:"pre-wrap"}}><b>{m.role==="user"?(hi?"आप":"You"):"ExamPre AI"}{m.role==="user"?" · "+String.fromCharCode(65+(m.option??selected)):""}</b><div>{m.text}</div></div>)}</div>}
-    <form onSubmit={ask} style={{display:"flex",gap:7}}><input value={prompt} onChange={e=>setPrompt(e.target.value)} maxLength={700} placeholder={hi?"जैसे: विकल्प B गलत क्यों है?":"e.g. Why is option B incorrect?"} aria-label={hi?"विकल्प पर सवाल":"Ask about this option"} style={{flex:1,minWidth:0,padding:"11px 12px",borderRadius:11,border:"1px solid rgba(150,150,170,.35)",background:"rgba(20,20,30,.22)",color:"inherit"}}/><button type="submit" disabled={busy||!prompt.trim()} className="primary-button" style={{padding:"0 14px",minWidth:68}}>{busy?(hi?"सोच रहा…":"Thinking…"):(hi?"पूछें":"Ask")}</button></form>
-    {error && <p role="alert" style={{fontSize:12,color:"#ff8b8b",margin:"8px 0 0"}}>{error}</p>}
-  </section>;
+
+  function askFromInput(event) {
+    event.preventDefault();
+    submitDoubt(prompt, selected);
+  }
+
+  const explanations = optionExplanations?.[hi ? "hi" : "en"];
+  const quickExplain = hi ? "इस विकल्प को आसान भाषा और उदाहरण से समझाओ।" : "Explain this option in simple language with an example.";
+  const quickWhy = hi ? "यह विकल्प सही या गलत क्यों है? कारण बताओ।" : "Why is this option correct or incorrect? Explain why.";
+
+  return (
+    <section className="option-doubt-chat" aria-label={hi ? "विकल्प व्याख्या और Doubt Chat" : "Option explanations and doubt chat"} style={{ marginTop: 16, padding: 14, border: "1px solid rgba(145,130,255,.28)", borderRadius: 16, background: "rgba(92,74,160,.08)" }}>
+      {revealAnswer && !hideExplanations && (
+        <div style={{ marginBottom: 14 }}>
+          <b>{hi ? "चारों विकल्पों की व्याख्या" : "Explanation of all four options"}</b>
+          {explanationBusy && <p role="status" style={{ fontSize: 12, opacity: .75 }}>{hi ? "चारों विकल्पों का विश्लेषण तैयार हो रहा है…" : "Preparing explanations for all four options…"}</p>}
+          {Array.isArray(explanations) && explanations.length === 4 && (
+            <div style={{ display: "grid", gap: 7, marginTop: 8 }}>
+              {options.map((option, index) => {
+                const originalIndex = Number(optionOrder?.[index] ?? index);
+                return (
+                  <div key={index} style={{ padding: 9, borderRadius: 10, background: "rgba(120,120,140,.12)", fontSize: 13 }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+                      <b>{String.fromCharCode(65 + index)}. {option}</b>
+                      <button type="button" onClick={() => submitDoubt(quickExplain, index)} disabled={busy} aria-label={hi ? `विकल्प ${String.fromCharCode(65 + index)} समझाएँ` : `Explain option ${String.fromCharCode(65 + index)}`} style={{ flexShrink: 0, border: "1px solid rgba(145,130,255,.4)", borderRadius: 8, padding: "4px 8px", color: "inherit", background: "rgba(125,105,235,.12)", fontSize: 11 }}>
+                        {hi ? "AI से पूछें" : "Ask AI"}
+                      </button>
+                    </div>
+                    <div style={{ marginTop: 4 }}>{explanations[originalIndex]}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {explanationError && (
+            <p role="alert" style={{ fontSize: 12, color: "#ffb0a8", margin: "8px 0 0" }}>
+              {explanationError} {hi ? "नीचे chat से इसी विकल्प पर सवाल पूछ सकते हैं।" : "You can ask about the same option in the chat below."}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div style={{ fontWeight: 750, marginBottom: 5 }}>{hi ? "किसी भी विकल्प पर तुरंत Doubt पूछें" : "Ask an instant doubt about any option"}</div>
+      <p style={{ fontSize: 12, opacity: .76, margin: "0 0 10px" }}>
+        {hi ? "A/B/C/D चुनें। नीचे AI से समझाने का बटन दबाएँ या अपना सवाल लिखें—टेस्ट छोड़े बिना जवाब मिलेगा।" : "Choose A/B/C/D, use Ask AI for a quick explanation, or type your own doubt without leaving the test."}
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 7, marginBottom: 10 }}>
+        {options.map((option, index) => (
+          <button type="button" key={index} onClick={() => setSelected(index)} aria-pressed={selected === index} style={{ padding: "9px 5px", borderRadius: 10, border: selected === index ? "1px solid #a99aff" : "1px solid rgba(150,150,170,.28)", background: selected === index ? "rgba(125,105,235,.2)" : "transparent", color: "inherit", fontSize: 12, fontWeight: 650, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {String.fromCharCode(65 + index)} · {option}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 10 }}>
+        <button type="button" disabled={busy} onClick={() => submitDoubt(quickExplain, selected)} style={{ border: "1px solid rgba(145,130,255,.4)", borderRadius: 9, padding: "7px 10px", color: "inherit", background: "rgba(125,105,235,.12)", fontSize: 12 }}>
+          {hi ? "इस विकल्प को समझाओ" : "Explain this option"}
+        </button>
+        <button type="button" disabled={busy} onClick={() => submitDoubt(quickWhy, selected)} style={{ border: "1px solid rgba(145,130,255,.4)", borderRadius: 9, padding: "7px 10px", color: "inherit", background: "rgba(125,105,235,.12)", fontSize: 12 }}>
+          {hi ? "सही/गलत क्यों?" : "Why correct/wrong?"}
+        </button>
+      </div>
+
+      {messages.length > 0 && (
+        <div aria-live="polite" style={{ display: "grid", gap: 8, maxHeight: 240, overflowY: "auto", marginBottom: 10 }}>
+          {messages.map((message, index) => (
+            <div key={index} style={{ justifySelf: message.role === "user" ? "end" : "stretch", maxWidth: "95%", padding: 10, borderRadius: 12, background: message.role === "user" ? "rgba(125,105,235,.18)" : "rgba(120,120,140,.12)", fontSize: 13, whiteSpace: "pre-wrap" }}>
+              <b>{message.role === "user" ? (hi ? "आप" : "You") : "ExamPre AI"}{message.role === "user" ? " · " + String.fromCharCode(65 + (message.option ?? selected)) : ""}</b>
+              <div>{message.text}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <form onSubmit={askFromInput} style={{ display: "flex", gap: 7 }}>
+        <input value={prompt} onChange={event => setPrompt(event.target.value)} maxLength={700} placeholder={hi ? "जैसे: विकल्प B गलत क्यों है?" : "e.g. Why is option B incorrect?"} aria-label={hi ? "विकल्प पर सवाल" : "Ask about this option"} style={{ flex: 1, minWidth: 0, padding: "11px 12px", borderRadius: 11, border: "1px solid rgba(150,150,170,.35)", background: "rgba(20,20,30,.22)", color: "inherit" }} />
+        <button type="submit" disabled={busy || !prompt.trim()} className="primary-button" style={{ padding: "0 14px", minWidth: 68 }}>
+          {busy ? (hi ? "सोच रहा…" : "Thinking…") : (hi ? "पूछें" : "Ask")}
+        </button>
+      </form>
+      {busy && <p role="status" style={{ fontSize: 12, margin: "7px 0 0", opacity: .75 }}>{hi ? "ExamPre AI जवाब तैयार कर रहा है…" : "ExamPre AI is preparing a reply…"}</p>}
+      {chatError && <p role="alert" style={{ fontSize: 12, color: "#ff8b8b", margin: "8px 0 0" }}>{chatError}</p>}
+    </section>
+  );
 }
