@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { ArrowRight, Award, CalendarDays, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Download, FileText, Flame, Flag, Globe2, GraduationCap, Home, Info, Languages, ListChecks, RotateCcw, Search, ShieldCheck, Settings, SlidersHorizontal, Sparkles, Target, Trophy, Upload, X } from "lucide-react";
 import { scorePaperQuiz } from "../lib/paper-analysis-quiz.mjs";
 import OptionDoubtChat from "./option-doubt-chat";
+import PaperOptionDoubtChat from "./paper-option-doubt-chat";
 import { MAX_PAPER_FILE_BYTES, isSupportedPaperFile } from "../lib/paper-analysis-upload.mjs";
 import { openPaperFilePicker } from "../lib/paper-file-picker.mjs";
 import { isMobileNavigationViewport, MOBILE_NAV_REVEAL_DELAY_MS } from "../lib/mobile-navigation.mjs";
@@ -964,6 +965,7 @@ export default function HomePage() {
   const [paperAnalysis, setPaperAnalysis] = useState(null);
   const [paperAnalysisError, setPaperAnalysisError] = useState("");
   const [paperAnalysisBusy, setPaperAnalysisBusy] = useState(false);
+  const [paperAccessToken, setPaperAccessToken] = useState("");
   const [paperQuizAnswers, setPaperQuizAnswers] = useState({});
   const [paperQuizSubmitted, setPaperQuizSubmitted] = useState(false);
   const [paperDragActive, setPaperDragActive] = useState(false);
@@ -1600,6 +1602,7 @@ export default function HomePage() {
     try {
       const { data: sessionData, error: sessionError } = await supabaseBrowser.auth.getSession();
       const accessToken = sessionData?.session?.access_token || "";
+      setPaperAccessToken(accessToken);
       if (sessionError || !accessToken) {
         setPaperAnalysisError(t("सेशन समाप्त हो गया है। दोबारा लॉगिन करें।", "Your session has expired. Please sign in again."));
         return;
@@ -2671,6 +2674,7 @@ export default function HomePage() {
                     return <li key={optionIndex}><button type="button" className={optionClass} aria-pressed={selected} disabled={paperQuizSubmitted} onClick={() => setPaperQuizAnswers((previous) => ({ ...previous, [index]: optionIndex }))}><span className="paper-option-letter">{String.fromCharCode(65 + optionIndex)}.</span><span className="paper-option-text">{option}</span>{paperQuizSubmitted && correct && <CheckCircle2 size={16}/>}{paperQuizSubmitted && selected && !correct && <X size={16}/>}</button></li>;
                   })}</ol>
                   {paperQuizSubmitted && <div className="paper-answer-explanation"><b>{t("सही उत्तर","Correct answer")}: {options[question.answer_index]}</b><p>{hi ? question.explanation_hi : question.explanation_en}</p></div>}
+                  <PaperOptionDoubtChat key={`paper-${index}-${paperAnalysis.paper_title || "analysis"}`} question={{ question: hi ? question.question_hi : question.question_en }} options={options} answerIndex={question.answer_index} explanation={hi ? question.explanation_hi : question.explanation_en} accessToken={paperAccessToken} revealAnswer={paperQuizSubmitted} language={hi ? "hi" : "en"} />
                 </article>;
               })}
               {paperQuizSubmitted && <button type="button" className="secondary-button" onClick={() => { setPaperQuizAnswers({}); setPaperQuizSubmitted(false); }}><RotateCcw size={16}/>{t("फिर से अभ्यास करें","Practice again")}</button>}
