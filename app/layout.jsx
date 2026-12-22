@@ -8,8 +8,10 @@ import "./mobile-performance.css";
 import "./home-polish.css";
 import "./polish.css";
 import "./touch-readability.css";
+import "./motion-upgrade.css";
 import DockAutoHide from "./dock-autohide.jsx";
 import HomeEnhance from "./home-enhance.jsx";
+import MotionEnhance from "./motion-enhance.jsx";
 import ResultRetentionCleanup from "./result-retention-cleanup.jsx";
 import MathQuestionFallback from "./math-question-fallback.jsx";
 
@@ -37,6 +39,7 @@ export default function RootLayout({ children }) {
         {children}
         <DockAutoHide />
         <HomeEnhance />
+        <MotionEnhance />
         <ResultRetentionCleanup />
       </body>
     </html>
