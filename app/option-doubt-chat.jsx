@@ -27,11 +27,13 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
     } catch { /* Ignore unavailable or malformed local cache. */ }
 
     if (!navigator.onLine) {
-      setExplanationError(hi ? "Offline: पहले से सेव व्याख्या उपलब्ध है; नई व्याख्या के लिए इंटरनेट चाहिए।" : "Offline: saved explanations remain available; internet is required to generate new ones.");
+      queueMicrotask(() => {
+        if (active) setExplanationError(hi ? "Offline: पहले से सेव व्याख्या उपलब्ध है; नई व्याख्या के लिए इंटरनेट चाहिए।" : "Offline: saved explanations remain available; internet is required to generate new ones.");
+      });
       return () => { active = false; };
     }
 
-    setExplanationBusy(true);
+    queueMicrotask(() => { if (active) setExplanationBusy(true); });
     fetch("/api/option-explanations", {
       method: "POST",
       headers: { "content-type": "application/json" },
