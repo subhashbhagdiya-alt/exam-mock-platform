@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 export default function OptionDoubtChat({ questionId, sessionId, sessionKey, options, optionOrder, language = "hi", revealAnswer = false, hideExplanations = false }) {
   const hi = language === "hi";
   const [selected, setSelected] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -90,7 +91,15 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
   const quickWhy = hi ? "यह विकल्प सही या गलत क्यों है? कारण बताओ।" : "Why is this option correct or incorrect? Explain why.";
 
   return (
-    <section className="option-doubt-chat" aria-label={hi ? "विकल्प व्याख्या और Doubt Chat" : "Option explanations and doubt chat"} style={{ marginTop: 16, padding: 14, border: "1px solid rgba(145,130,255,.28)", borderRadius: 16, background: "rgba(92,74,160,.08)" }}>
+    <section className="option-doubt-chat" aria-label={hi ? "विकल्प व्याख्या और Doubt Chat" : "Option explanations and doubt chat"} style={{ marginTop: 8, padding: 8, border: "1px solid rgba(145,130,255,.28)", borderRadius: 13, background: "rgba(92,74,160,.08)" }}>
+      <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "5px 4px", border: 0, background: "transparent", color: "inherit", textAlign: "left" }}>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: "block", fontWeight: 750, fontSize: 13 }}>AI Option Doubt</span>
+          <span style={{ display: "block", fontSize: 11, opacity: .68, marginTop: 2 }}>{expanded ? (hi ? "Doubt panel बंद करें" : "Hide doubt panel") : (hi ? "A/B/C/D पर सवाल पूछें" : "Ask about options A/B/C/D")}{messages.length ? ` · ${messages.length} messages` : ""}</span>
+        </span>
+        <span aria-hidden="true" style={{ flexShrink: 0, fontSize: 17, lineHeight: 1, color: "#b7aaff" }}>{expanded ? "−" : "+"}</span>
+      </button>
+      {expanded && <div style={{ paddingTop: 9 }}>
       {revealAnswer && !hideExplanations && (
         <div style={{ marginBottom: 14 }}>
           <b>{hi ? "चारों विकल्पों की व्याख्या" : "Explanation of all four options"}</b>
@@ -160,6 +169,7 @@ export default function OptionDoubtChat({ questionId, sessionId, sessionKey, opt
       </form>
       {busy && <p role="status" style={{ fontSize: 12, margin: "7px 0 0", opacity: .75 }}>{hi ? "ExamPre AI जवाब तैयार कर रहा है…" : "ExamPre AI is preparing a reply…"}</p>}
       {chatError && <p role="alert" style={{ fontSize: 12, color: "#ff8b8b", margin: "8px 0 0" }}>{chatError}</p>}
+      </div>}
     </section>
   );
 }
