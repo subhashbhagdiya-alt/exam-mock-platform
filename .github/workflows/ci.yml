@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:exam-agent-analysis
       - run: npm run test:exam-agent-syllabus-import
       - run: npm run test:rrb-alp-prep-pack
+      - run: npm run test:motion-insights
       - run: npm run test:cbt-mobile-layout
       - run: npm run check:localizations
       - run: npm run build
