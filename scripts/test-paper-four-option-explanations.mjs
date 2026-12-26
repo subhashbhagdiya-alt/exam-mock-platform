@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const route = read("app/api/paper-analysis/route.js");
 const page = read("app/page.jsx");
+const tutor = read("app/paper-option-doubt-chat.jsx");
 assert.ok(route.includes("option_explanations_hi") && route.includes("option_explanations_en"), "The paper analyzer must request and validate bilingual option explanations.");
 assert.ok(route.includes("aligned with the A/B/C/D option order"), "Hindi and English explanations must match the original option order.");
 assert.ok(page.includes("options.map((option, optionIndex)"), "Every displayed option must have its own matching explanation.");
@@ -12,4 +13,5 @@ assert.ok(route.includes("option_explanations_hi: q.option_explanations_hi.map")
 assert.ok(page.includes('t("चारों विकल्पों की व्याख्या","All four option explanations")'), "The submitted paper quiz must label the four-option review.");
 assert.ok(page.includes("explanations[optionIndex]"), "The review must render the explanation aligned to each option.");
 assert.ok(page.includes("paperQuizSubmitted && <div className=\"paper-answer-explanation\""), "Option explanations must remain hidden until the quiz is submitted.");
+assert.ok(tutor.includes("const [expanded, setExpanded] = useState(false)") && tutor.includes("aria-expanded={expanded}") && tutor.includes("{expanded && <div"), "Paper option doubt must stay compact until the learner expands it.");
 console.log("Paper-analysis four-option bilingual explanation tests passed.");
