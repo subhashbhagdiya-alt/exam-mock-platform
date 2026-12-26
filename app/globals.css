@@ -5073,3 +5073,9 @@ undefined
 .review-math-option b{display:block;overflow-wrap:anywhere;}
 .review-math-option p{margin:6px 0 0;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
 @media(max-width:640px){.review-math-option{padding:10px;border-radius:10px;}}
+
+.shell .paper-analyzer-content .paper-option-explanations { display:grid; gap:7px; margin-top:10px; }
+.shell .paper-analyzer-content .paper-option-explanations > b { margin-bottom:2px; }
+.shell .paper-analyzer-content .paper-option-explanations > p { margin:0; padding:8px 10px; border:1px solid rgba(145,130,255,.2); border-radius:9px; background:rgba(120,120,140,.08); font-size:11px; line-height:1.5; }
+.shell .paper-analyzer-content .paper-option-explanations > p strong { display:block; color:#ddd6fe; margin-bottom:3px; }
+@media(max-width:600px){.shell .paper-analyzer-content .paper-option-explanations{gap:5px}.shell .paper-analyzer-content .paper-option-explanations>p{padding:7px 8px;font-size:10.5px}}
