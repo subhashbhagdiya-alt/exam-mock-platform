@@ -5073,3 +5073,55 @@ undefined
 .review-math-option b{display:block;overflow-wrap:anywhere;}
 .review-math-option p{margin:6px 0 0;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
 @media(max-width:640px){.review-math-option{padding:10px;border-radius:10px;}}
+
+
+/* ExamPre: compact answer and option explanation cards */
+.instant-feedback {
+  gap: 9px;
+  margin: 12px 0 3px;
+  padding: 11px;
+  border-radius: 14px;
+}
+.instant-feedback-icon svg { width: 19px; height: 19px; }
+.instant-feedback-content > strong { font-size: .88rem; margin-bottom: 5px; }
+.instant-feedback-content > p { font-size: .82rem; line-height: 1.45; margin: 3px 0; }
+.instant-explanation {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+.instant-explanation b { font-size: .8rem; margin-bottom: 3px; }
+.instant-explanation p { font-size: .78rem; line-height: 1.5; }
+.option-explanation-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 9px;
+}
+.option-explanation-list > h4 {
+  font-size: .82rem;
+  margin: 2px 0 3px;
+}
+.option-explanation-list > section {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-width: 1px;
+}
+.option-explanation-list > section > b {
+  display: block;
+  font-size: .78rem;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.option-explanation-list > section > p {
+  font-size: .76rem;
+  line-height: 1.48;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .instant-feedback { padding: 9px; gap: 7px; border-radius: 12px; }
+  .instant-explanation { padding: 7px 9px; }
+  .option-explanation-list { gap: 5px; margin-top: 7px; }
+  .option-explanation-list > section { padding: 7px 9px; }
+  .option-explanation-list > section > p { font-size: .74rem; line-height: 1.45; }
+}
