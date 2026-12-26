@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const route = read("app/api/paper-analysis/route.js");
+const page = read("app/page.jsx");
+assert.ok(route.includes("option_explanations_hi") && route.includes("option_explanations_en"), "The paper analyzer must request and validate bilingual option explanations.");
+assert.ok(route.includes("q.option_explanations_hi.length === 4") && route.includes("q.option_explanations_en.length === 4"), "Each MCQ must contain exactly four explanations in both languages.");
+assert.ok(route.includes("q.option_explanations_hi.every((x) => typeof x === \"string\" && x.trim())") && route.includes("q.option_explanations_en.every((x) => typeof x === \"string\" && x.trim())"), "Blank or malformed option explanations must be rejected.");
+assert.ok(route.includes("option_explanations_hi: q.option_explanations_hi.map") && route.includes("option_explanations_en: q.option_explanations_en.map"), "Validated explanations must be included in the safe API response.");
+assert.ok(page.includes('t("चारों विकल्पों की व्याख्या","All four option explanations")'), "The submitted paper quiz must label the four-option review.");
+assert.ok(page.includes("explanations[optionIndex]"), "The review must render the explanation aligned to each option.");
+assert.ok(page.includes("paperQuizSubmitted && <div className=\"paper-answer-explanation\""), "Option explanations must remain hidden until the quiz is submitted.");
+console.log("Paper-analysis four-option bilingual explanation tests passed.");
