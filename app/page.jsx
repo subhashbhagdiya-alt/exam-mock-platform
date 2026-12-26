@@ -2673,7 +2673,17 @@ export default function HomePage() {
                       (paperQuizSubmitted && selected && !correct ? " is-wrong" : "");
                     return <li key={optionIndex}><button type="button" className={optionClass} aria-pressed={selected} disabled={paperQuizSubmitted} onClick={() => setPaperQuizAnswers((previous) => ({ ...previous, [index]: optionIndex }))}><span className="paper-option-letter">{String.fromCharCode(65 + optionIndex)}.</span><span className="paper-option-text">{option}</span>{paperQuizSubmitted && correct && <CheckCircle2 size={16}/>}{paperQuizSubmitted && selected && !correct && <X size={16}/>}</button></li>;
                   })}</ol>
-                  {paperQuizSubmitted && <div className="paper-answer-explanation"><b>{t("सही उत्तर","Correct answer")}: {options[question.answer_index]}</b><p>{hi ? question.explanation_hi : question.explanation_en}</p></div>}
+                  {paperQuizSubmitted && <div className="paper-answer-explanation">
+                    <b>{t("सही उत्तर","Correct answer")}: {options[question.answer_index]}</b>
+                    <p>{hi ? question.explanation_hi : question.explanation_en}</p>
+                    <div className="paper-option-explanations">
+                      <b>{t("चारों विकल्पों की व्याख्या","All four option explanations")}</b>
+                      {options.map((option, optionIndex) => {
+                        const explanations = hi ? question.option_explanations_hi : question.option_explanations_en;
+                        return <p key={optionIndex}><strong>{String.fromCharCode(65 + optionIndex)}. {option}</strong><br />{Array.isArray(explanations) && explanations.length === 4 ? explanations[optionIndex] : t("इस विकल्प की अलग व्याख्या उपलब्ध नहीं है।","A separate explanation for this option is unavailable.")}</p>;
+                      })}
+                    </div>
+                  </div>}
                   <PaperOptionDoubtChat key={`paper-${index}-${paperAnalysis.paper_title || "analysis"}`} question={{ question: hi ? question.question_hi : question.question_en }} options={options} answerIndex={question.answer_index} explanation={hi ? question.explanation_hi : question.explanation_en} accessToken={paperAccessToken} revealAnswer={paperQuizSubmitted} language={hi ? "hi" : "en"} />
                 </article>;
               })}
