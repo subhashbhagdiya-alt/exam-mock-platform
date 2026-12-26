@@ -6,6 +6,8 @@ const component = read("app/paper-option-doubt-chat.jsx");
 const route = read("app/api/paper-option-doubt/route.js");
 assert.ok(page.includes("<PaperOptionDoubtChat") && page.includes("accessToken={paperAccessToken}"), "Paper analysis quiz must mount inline chat with the authenticated session token.");
 assert.ok(page.includes("revealAnswer={paperQuizSubmitted}"), "Correct answer context must remain hidden until quiz submission.");
+assert.ok(component.includes("useState(false)") && component.includes("setExpanded(value => !value)"), "Paper option doubt panel must start collapsed and support expand/collapse.");
+assert.ok(component.includes('aria-expanded={expanded}'), "The compact panel toggle must expose its expanded state accessibly.");
 assert.ok(component.includes("options.map((option, i)"), "Every option must have an inline Ask AI action.");
 assert.ok(component.includes('fetch("/api/paper-option-doubt"'), "Paper chat must call its dedicated endpoint.");
 assert.ok(component.includes("Authorization: `Bearer ${accessToken}`"), "Paper chat must send the user's access token.");
@@ -14,4 +16,4 @@ assert.ok(route.includes("createRateLimiter"), "The endpoint must be rate limite
 assert.ok(route.includes("reveal_answer === true ? answer_index : null"), "Correct answer must not be sent to AI before submission.");
 assert.ok(route.includes("may contain errors") && route.includes("not present them as official PYQs"), "AI must caveat uploaded-paper questions as unverified practice.");
 assert.ok(route.includes("selected_option_index") && route.includes("learner_doubt"), "The AI prompt must be grounded in the selected option and learner doubt.");
-console.log("Paper-analysis option chat integration and security checks passed.");
+console.log("Paper-analysis compact option chat integration and security checks passed.");
