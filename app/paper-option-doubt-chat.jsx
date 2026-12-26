@@ -5,6 +5,7 @@ import { useState } from "react";
 export default function PaperOptionDoubtChat({ question, options, answerIndex, explanation, accessToken, revealAnswer = false, language = "hi" }) {
   const hi = language === "hi";
   const [selected, setSelected] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,8 +38,13 @@ export default function PaperOptionDoubtChat({ question, options, answerIndex, e
     finally { setBusy(false); }
   }
 
-  return <section className="paper-option-doubt" aria-label={hi ? "विकल्प पर AI सवाल" : "Ask AI about an option"} style={{ marginTop: 12, padding: 12, border: "1px solid rgba(145,130,255,.28)", borderRadius: 12 }}>
-    <b>{hi ? "किसी भी विकल्प पर AI से पूछें" : "Ask AI about any option"}</b>
+  return <section className="paper-option-doubt" aria-label={hi ? "विकल्प पर AI सवाल" : "Ask AI about an option"} style={{ marginTop: 9, padding: 9, border: "1px solid rgba(145,130,255,.24)", borderRadius: 11, background: "rgba(92,74,160,.06)" }}>
+    <button type="button" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "4px 3px", border: 0, background: "transparent", color: "inherit", textAlign: "left" }}>
+      <span><strong style={{ display: "block", fontSize: 12 }}>{hi ? "AI Option Doubt" : "AI Option Doubt"}</strong><small style={{ display: "block", marginTop: 2, opacity: .7, fontSize: 11 }}>{expanded ? (hi ? "Doubt panel बंद करें" : "Hide doubt panel") : (hi ? "A/B/C/D पर सवाल पूछें" : "Ask about options A/B/C/D")}</small></span>
+      <span aria-hidden="true" style={{ flexShrink: 0, fontSize: 17, color: "#b7aaff" }}>{expanded ? "−" : "+"}</span>
+    </button>
+    {expanded && <div style={{ paddingTop: 8 }}>
+    <b style={{ fontSize: 12 }}>{hi ? "किसी भी विकल्प पर AI से पूछें" : "Ask AI about any option"}</b>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 7, margin: "9px 0" }}>
       {options.map((option, i) => <button key={i} type="button" disabled={busy} onClick={() => ask(hi ? "इस विकल्प को आसान भाषा और उदाहरण से समझाओ। यह सही या गलत क्यों है?" : "Explain this option simply with an example. Why is it correct or incorrect?", i)} style={{ padding: 8, borderRadius: 8, border: selected === i ? "1px solid #a99aff" : "1px solid rgba(145,130,255,.3)", background: selected === i ? "rgba(125,105,235,.16)" : "transparent", color: "inherit", textAlign: "left" }}>
         <b>{String.fromCharCode(65+i)}.</b> {option}
@@ -52,5 +58,6 @@ export default function PaperOptionDoubtChat({ question, options, answerIndex, e
     {error && <p role="alert">{error}</p>}
     {reply && <div aria-live="polite" style={{ marginTop: 9, whiteSpace: "pre-wrap" }}><b>ExamPre AI</b><p>{reply}</p></div>}
     {!accessToken && <p role="note">{hi ? "AI chat के लिए दोबारा लॉगिन करें।" : "Sign in again to use AI chat."}</p>}
+    </div>}
   </section>;
 }

@@ -38,6 +38,7 @@ jobs:
       - run: npm run test:question-quality-gate
       - run: npm run test:question-topic-signals
       - run: npm run test:paper-analysis-quiz
+      - run: npm run test:paper-four-option-explanations
       - run: npm run test:paper-analysis-upload
       - run: npm run test:mobile-navigation
       - run: npm run test:paper-file-picker
