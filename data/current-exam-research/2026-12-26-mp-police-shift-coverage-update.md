@@ -41,6 +41,8 @@ The 26 Dec Shift 1 source page provides more detail than a topic-only review. Th
 - Reasoning: number series 215, 211, two blanks, 181, 159; calendar weekday after 53/63/84/363 days; 1 Jan 2005/2010 weekday; rank in a 30-student row; single/double-row seating; 8-box arrangement; analogy, classification, figure series, embedded figure, mirror image, statement-conclusion and syllogism.
 - Current affairs/MP GK leads: Sugam Transport Bus Service bus count, Indore Metro Phase 2 station count, BrahMos/Russia, books and authors, fertilizer subsidy, Forest Report publisher, youth programme participation, awards, Economic Survey 2025–26.
 - Polity/history: Articles 110, 153 and 352; 73rd Amendment; 1857 revolt date/place; Bharatanatyam.
+- General Science: gravity, chemical bonding, pH scale, Biology and environment were also mentioned in the source overview; the page does not provide enough exact wording/options to create verified MCQs from these mentions.
+- GK/current affairs: Devi Ahilyabai Holkar, MP schemes, books/authors, budget and Constitution were named as recall areas. Treat these as topic leads only; any numerical/current-affairs answer needs independent source-year validation.
 
 Source: https://superpathshala.com/mp-police-constable-asked-questions-26-dec-2026-shift-1/
 
