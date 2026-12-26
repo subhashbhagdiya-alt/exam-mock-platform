@@ -27,6 +27,26 @@ Research checked: 26 Dec 2026 (IST). This file supplements, and where noted supe
 | 26 Dec | 2 | video_review_only | Two institute video reviews surfaced, including a verified WiNNERS Institute listing published on 26 Dec; descriptions confirm the session covers asked questions/topics and difficulty, but no stable text transcript/question list was verified in this pass. Extract only after transcript/manual review. | Unknown in this dataset | https://www.youtube.com/watch?v=l6_U6Aq9o6A ; https://www.youtube.com/watch?v=WZyo4OyyBJs |
 
 
+
+## 26 Dec Shift 1 — additional recalled question stems
+
+The 26 Dec Shift 1 source page provides more detail than a topic-only review. These remain candidate-memory reports, not official verbatim questions or a verified answer key.
+
+- Average: five-person average with averages of the first three and last three used to infer the middle value.
+- LCM/HCF: relation between product of two numbers and their LCM/HCF.
+- Train/time-distance: train length and speed.
+- Probability: A/B probabilities with their intersection.
+- Statistics: mean of three numbers.
+- Trigonometry: identity-based calculation after giving tan theta.
+- Reasoning: number series 215, 211, two blanks, 181, 159; calendar weekday after 53/63/84/363 days; 1 Jan 2005/2010 weekday; rank in a 30-student row; single/double-row seating; 8-box arrangement; analogy, classification, figure series, embedded figure, mirror image, statement-conclusion and syllogism.
+- Current affairs/MP GK leads: Sugam Transport Bus Service bus count, Indore Metro Phase 2 station count, BrahMos/Russia, books and authors, fertilizer subsidy, Forest Report publisher, youth programme participation, awards, Economic Survey 2025–26.
+- Polity/history: Articles 110, 153 and 352; 73rd Amendment; 1857 revolt date/place; Bharatanatyam.
+
+Source: https://superpathshala.com/mp-police-constable-asked-questions-26-dec-2026-shift-1/
+
+Do not turn these stems into active questions until the exact wording, all four options, answer and bilingual explanation are independently checked. In particular, the numerical/current-affairs stems need source-year and fact validation.
+
+
 ## Unassigned exam-wide recall leads (published 25 Dec)
 
 These are useful source leads, but they do not identify a specific exam date/shift in their available descriptions. Keep them separate from the 25 Dec Shift 1/Shift 2 rows above until the video/PDF content is manually reviewed and linked to a shift.
@@ -58,7 +78,7 @@ These are recurrence signals across candidate-feedback reports, not official wei
 
 ## Remaining work
 
-- Verify 20 Dec and 25 Dec shift reports. For 26 Dec Shift 2, manually review/transcribe the surfaced institute videos before adding topic/question claims; the WiNNERS Institute listing is https://www.youtube.com/watch?v=l6_U6Aq9o6A.
+- Verify 20 Dec and 25 Dec shift-specific reports; searches in this pass did not surface reliable shift-mapped text reports. For 26 Dec Shift 2, manually review/transcribe the surfaced institute videos before adding topic/question claims.
 - Compare 9–19 Dec repository research with this update and deduplicate source records.
 - Obtain actual question-paper PDFs or independently corroborated exact recall before importing question-level records.
 - Run answer-key, bilingual, four-option and duplicate checks before activating any new question batch.
