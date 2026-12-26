@@ -4,6 +4,8 @@ const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8"
 const route = read("app/api/paper-analysis/route.js");
 const page = read("app/page.jsx");
 assert.ok(route.includes("option_explanations_hi") && route.includes("option_explanations_en"), "The paper analyzer must request and validate bilingual option explanations.");
+assert.ok(route.includes("aligned with the A/B/C/D option order"), "Hindi and English explanations must match the original option order.");
+assert.ok(page.includes("options.map((option, optionIndex)"), "Every displayed option must have its own matching explanation.");
 assert.ok(route.includes("q.option_explanations_hi.length === 4") && route.includes("q.option_explanations_en.length === 4"), "Each MCQ must contain exactly four explanations in both languages.");
 assert.ok(route.includes("q.option_explanations_hi.every((x) => typeof x === \"string\" && x.trim())") && route.includes("q.option_explanations_en.every((x) => typeof x === \"string\" && x.trim())"), "Blank or malformed option explanations must be rejected.");
 assert.ok(route.includes("option_explanations_hi: q.option_explanations_hi.map") && route.includes("option_explanations_en: q.option_explanations_en.map"), "Validated explanations must be included in the safe API response.");
