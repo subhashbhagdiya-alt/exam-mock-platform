@@ -26,6 +26,16 @@ Research checked: 26 Dec 2026 (IST). This file supplements, and where noted supe
 | 26 Dec | 1 | candidate_recall_questions | Maths: BODMAS, surds/indices, average, algebra identity, compound interest, age, profit-loss, divisibility, LCM/HCF, train/time-distance, probability, mean/statistics, trigonometry, cylinder curved surface area, pie-chart DI, ratio. Reasoning: coding (+1/+2/-1), blood relation, number series, calendar, ranking, seating, box arrangement, analogy, classification, figure series/embedded figure, mirror image, statement-conclusion, syllogism. | Maths Moderate; Reasoning and Science Easy–Moderate; GK/current affairs Moderate | https://superpathshala.com/mp-police-constable-asked-questions-26-dec-2026-shift-1/ |
 | 26 Dec | 2 | video_review_only | Two institute video reviews surfaced, including a verified WiNNERS Institute listing published on 26 Dec; descriptions confirm the session covers asked questions/topics and difficulty, but no stable text transcript/question list was verified in this pass. Extract only after transcript/manual review. | Unknown in this dataset | https://www.youtube.com/watch?v=l6_U6Aq9o6A ; https://www.youtube.com/watch?v=WZyo4OyyBJs |
 
+
+## Unassigned exam-wide recall leads (published 25 Dec)
+
+These are useful source leads, but they do not identify a specific exam date/shift in their available descriptions. Keep them separate from the 25 Dec Shift 1/Shift 2 rows above until the video/PDF content is manually reviewed and linked to a shift.
+
+- WiNNERS Institute, GK/GS memory-based questions, published 25 Dec: https://www.youtube.com/watch?v=qlhe1QgXgQA . Description says the class discusses questions reportedly asked in the MP Police Constable 2026 exam, answers, MP GK and GS. It does not map questions to a specific shift.
+- WiNNERS Institute, Maths memory-based questions class, dated 25 Dec in its class listing: https://youtube.com/live/-XETYVja7ts . Treat as an unassigned subject-level recall lead until the class content is reviewed.
+- Satyadhi Sharma Classes, 25 Dec upload listings include MP Police science memory-based questions and reasoning exam-analysis classes; these are not sufficient by themselves to identify which shift any item belongs to. Do not create shift-specific question records from titles alone.
+
+
 ## Cross-shift topic signals from 21–26 Dec
 
 These are recurrence signals across candidate-feedback reports, not official weightage or a forecast of exact questions.
