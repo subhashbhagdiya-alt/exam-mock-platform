@@ -28,7 +28,9 @@ function validateAnalysis(data) {
     Array.isArray(q.options_hi) && q.options_hi.length === 4 && q.options_hi.every((x) => typeof x === "string" && x.trim()) &&
     Array.isArray(q.options_en) && q.options_en.length === 4 && q.options_en.every((x) => typeof x === "string" && x.trim()) &&
     Number.isInteger(q.answer_index) && q.answer_index >= 0 && q.answer_index <= 3 &&
-    typeof q.explanation_hi === "string" && typeof q.explanation_en === "string"
+    typeof q.explanation_hi === "string" && typeof q.explanation_en === "string" &&
+    Array.isArray(q.option_explanations_hi) && q.option_explanations_hi.length === 4 && q.option_explanations_hi.every((x) => typeof x === "string" && x.trim()) &&
+    Array.isArray(q.option_explanations_en) && q.option_explanations_en.length === 4 && q.option_explanations_en.every((x) => typeof x === "string" && x.trim())
   ).slice(0, 20);
   if (!validMcqs.length) throw new Error("Paper पढ़ा नहीं जा सका या usable MCQs नहीं बने। साफ़ PDF/photo के साथ फिर कोशिश करें।");
   return {
@@ -54,6 +56,8 @@ function validateAnalysis(data) {
       answer_index: q.answer_index,
       explanation_hi: q.explanation_hi.slice(0, 1200),
       explanation_en: q.explanation_en.slice(0, 1200),
+      option_explanations_hi: q.option_explanations_hi.map((x) => x.trim().slice(0, 600)),
+      option_explanations_en: q.option_explanations_en.map((x) => x.trim().slice(0, 600)),
       topic: String(q.topic || "General").slice(0, 100),
       difficulty: ["easy", "medium", "hard"].includes(String(q.difficulty)) ? String(q.difficulty) : "medium"
     }))
@@ -131,6 +135,8 @@ Return ONLY valid JSON (no markdown fences) with this shape:
     "answer_index":0,
     "explanation_hi":"Short explanation in Hindi",
     "explanation_en":"Short explanation in English",
+    "option_explanations_hi":["Why option A is correct or incorrect in Hindi","Why option B is correct or incorrect in Hindi","Why option C is correct or incorrect in Hindi","Why option D is correct or incorrect in Hindi"],
+    "option_explanations_en":["Why option A is correct or incorrect in English","Why option B is correct or incorrect in English","Why option C is correct or incorrect in English","Why option D is correct or incorrect in English"],
     "topic":"string",
     "difficulty":"easy|medium|hard"
   }]
@@ -139,6 +145,8 @@ Requirements:
 - Create 12–20 new practice MCQs when the source is readable and contains enough material; prefer 20. Create fewer only if the paper is too unclear to support reliable four-option questions.
 - Write bilingual Hindi and English question text and four distinct options in both languages, preserving the same option order.
 - answer_index is zero-based (0 to 3). Explain why the answer is correct.
+- For EACH question, provide exactly four concise Hindi option_explanations_hi and four English option_explanations_en, aligned with the A/B/C/D option order. Explain why each option is correct or incorrect; do not leave any option blank or repeat generic filler.
+- The correct option explanation must state the actual concept/reason; incorrect option explanations should briefly identify the misconception or why it does not answer the question.
 - Analyze visible sections and recurring topics conservatively. If counts are estimates, state this in limitations and use low confidence.
 - For a low-quality or mostly unreadable paper, return fewer MCQs and clearly explain the limitation.
 - Avoid copying long passages from the source. Questions should be original, based on concepts and topics visible in the source.
